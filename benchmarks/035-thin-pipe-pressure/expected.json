@@ -1,0 +1,11 @@
+{
+ "source": "Lame thick-walled cylinder, open ends (Shigley 10th ed. Eq. 3-49 to 3-51): von Mises at the bore; thin-wall hoop p r / t = 31.3 MPa",
+ "expect": [
+  {
+   "metric": "max_von_mises",
+   "expected": 33.4091892046514,
+   "unit": "MPa",
+   "tol": 0.05
+  }
+ ]
+}

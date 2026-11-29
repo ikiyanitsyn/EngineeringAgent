@@ -266,6 +266,16 @@ def _direction(t: str) -> str | None:
     return None
 
 
+# a load placed somewhere other than the free end: "100 mm from the fixed end", "at the middle", "halfway"
+OFF_TIP_RX = (r"\b\d+(?:\.\d+)?\s*(?:mm|cm|m|in|inch(?:es)?|\")\s*(?:in\s+)?(?:from|away from|before|short of)\b"
+              r"|\b(?:at|in|to|on|near)\s+(?:the\s+)?(?:middle|centre|center|mid-?span|mid-?point|halfway|half way)\b"
+              r"|\bmid-?(?:way|length|span|point)\b|\bhalf ?way\b|\bquarter\b|\bthird\b")
+
+
+def off_tip(t: str) -> bool:
+    return bool(re.search(OFF_TIP_RX, t))
+
+
 def _mechanical(t: str, tmpl: str, form: dict) -> dict | None:
     forces = re.findall(FORCE_RX, t)
     pressures = re.findall(PRESSURE_RX, t)
@@ -281,6 +291,8 @@ def _mechanical(t: str, tmpl: str, form: dict) -> dict | None:
             return None
         if not re.search(r"\b(free end|the end|other end|its end|the tip|at the tip|end of)\b", t) and \
                 not re.search(r"\bcantilever\b", t):         # a cantilever "loaded at one end" = at the tip
+            return None
+        if off_tip(t) and not re.search(SPREAD_RX, t):  # a point load along the span: the model places it
             return None
         if re.search(SPREAD_RX, t):                     # spread along the bar, not at the tip
             return _cantilever_udl(t, form, forces)
@@ -337,6 +349,8 @@ PROFILE_RX = r"\b(i[- ]?beam|i[- ]?section|h[- ]?beam|universal beam|wide[- ]fla
 def _i_beam_cantilever(t: str, forces) -> dict | None:
     """A symmetric I-beam clamped at one end with a load at the free end: the I-section's own inertia and web
     shear (Roark Table 8.1 case 1a, Table A.1). Other profiles, or anything unclear, go to the model."""
+    if off_tip(t):
+        return None
     if not re.search(r"\b(i[- ]?beam|i[- ]?section|h[- ]?beam|universal beam|wide[- ]flange)\b", t) or len(forces) != 1:
         return None
     if not re.search(r"\b(one end|built into|clamped at|fixed at|to a wall|cantilever|welded at|bolted at)\b", t) or \
@@ -372,6 +386,12 @@ def _i_beam_cantilever(t: str, forces) -> dict | None:
 
 
 def _hollow_cantilever(t: str, forces) -> dict | None:
+    if off_tip(t) and not re.search(SPREAD_RX, t):
+        return None
+    return _hollow_cantilever_tip(t, forces)
+
+
+def _hollow_cantilever_tip(t: str, forces) -> dict | None:
     """A square / rectangular / round tube clamped at one end with a load at the free end, as a hollow beam
     with the tube's own section in the hand check (the round standoff template is not a tube beam)."""
     h = re.search(HOLLOW_RX, t)

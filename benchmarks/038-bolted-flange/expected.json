@@ -1,0 +1,32 @@
+{
+ "source": "dimensions as asked; ISO 273 medium clearance for M10 = 11 mm",
+ "expect": [
+  {
+   "metric": "cad.size",
+   "expected": [
+    150,
+    150,
+    15
+   ],
+   "unit": "mm",
+   "tol": 0.01,
+   "any_order": true
+  },
+  {
+   "metric": "cad.cylinder",
+   "diameter": 50,
+   "tol": 0.2,
+   "count": 1,
+   "unit": "mm",
+   "note": "bore"
+  },
+  {
+   "metric": "cad.cylinder",
+   "diameter": 11,
+   "tol": 0.6,
+   "count": 8,
+   "unit": "mm",
+   "note": "8 bolt holes (10.5 - 11.5 mm accepted)"
+  }
+ ]
+}

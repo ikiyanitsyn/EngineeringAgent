@@ -1,5 +1,40 @@
 # Nightly improvement runs
 
+## 2026-11-29 (owner: "Run as much analysis and improvement as you can with the remaining usage credits")
+
+### Local AI (owner's PC + laptop)
+- `ea opencode`: connects OpenCode to the owner's Qwen 3.6 - reuses their OpenCode setup (llama-server on the
+  PC with its key file, LM Studio on the laptop as the spare), falls back when the PC's Qwen is off, adds only
+  the agent instructions. `ea ask` needs no settings any more (same default). Guide `docs/LOCAL-AI-OPENCODE.md`
+  (+ PDF), `HANDOFF.md`. Not yet run on the real machines (installing OpenCode here was refused).
+
+### Probes (plain-English requests a user would type; answers from Shigley / Lame / ISO 273)
+Found and fixed:
+1. Printed parts silently dropped sizes: '22 mm pipe' clamp came out at 25 mm; 'clamp for 1 inch tube' became
+   a plain tube; a phone's thickness became the stand's wall; stand angle, hook arm, lid size, flange OD /
+   bore / bolt circle / bolt count were ignored. Now read; and any written length no rule places sends the
+   request to the model instead of building a wrong part.
+2. Torsion hand checks ('-> twist') were never compared (REVIEW, 'NOT DONE') although the FEA was right: the
+   calc now gives the surface displacement r phi. New rule: shafts / tubes held at one end and twisted.
+3. Pressure tubes: the Lame check always assumed closed ends while the model has open ends - 2 % off on the
+   thick benchmark tube (passed by luck), 12 % FAIL on a thin pipe whose FEA was exact. Fixed (closed_ends).
+   Thin / long pipes are modelled as a short slice (the full thin pipe ran out of memory).
+4. 'Displacement follows the load direction' warned on every self-balanced load (internal pressure): skipped
+   when the net load is < 5 % of the gross - same principle as the approved equilibrium change.
+5. A cantilever load placed along the span ('200 N hanging 100 mm from the fixed end', '50 N at the middle')
+   was moved to the free tip - a wrong answer with no warning. Such loads now go to the model.
+
+### Cases
+- 4 new (035-038): thin pipe under pressure, steel tube in torsion, 22 mm pipe clamp, bolted flange (new
+  bench metric `cad.cylinder`: a pipe seat / bore / hole pattern of a given diameter must exist).
+
+### Scores (rules only - no AI model reachable from this session)
+- Before: 26 / 34 by rules, all PASS (0.0-1.7 % off); 8 cases need a model.
+- After: 31 / 38 by rules (adds torsion 011 and the 4 new cases), all PASS; new cases 4 / 4 (thin pipe and
+  tube torsion 0.0 % off, clamp seat 22 mm, flange 150 / 50 / 8 x 11 mm). Tests 165 -> 186.
+- The 7 model cases (cable clip, comb, knob, 4 LFAM) were not re-run: no model is reachable here; the rules
+  and sheet changes do not touch them (Gemini 4 / 4 LFAM and 28 / 29 overall stand from 11-28).
+
 ## 2026-11-18 -> 19 (owner said yes at 8 pm PT)
 
 Domains tonight: structures & brackets, thermal, 3D-print parts (as agreed). Sources: Roark, Shigley,

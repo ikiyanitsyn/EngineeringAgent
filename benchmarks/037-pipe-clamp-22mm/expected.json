@@ -1,0 +1,19 @@
+{
+ "source": "dimensions as asked: a seat for a 22 mm pipe (a 25 mm default seat fails)",
+ "expect": [
+  {
+   "metric": "cad.valid",
+   "expected": true,
+   "unit": "",
+   "tol": 0
+  },
+  {
+   "metric": "cad.cylinder",
+   "diameter": 22,
+   "tol": 0.6,
+   "count": 1,
+   "unit": "mm",
+   "note": "the pipe seat; up to 0.6 mm clearance allowed"
+  }
+ ]
+}

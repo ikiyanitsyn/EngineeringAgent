@@ -29,15 +29,17 @@ The VRAM budget matters: Qwen uses ~8.7 GB of the 3080's 10 GB, so any other loc
 a local text-to-3D model) has to run while Qwen is off.
 
 ## State (2026-11-29)
-- 34 benchmark cases (structures, thermal, 3D print, large-format printed tooling). Rules plus Gemini:
-  28/29 bot-style. Chat stand-in: 29/29 and 5/5. Toolkit check: all pass. Tests: 165 passed.
+- 38 benchmark cases (structures, thermal, 3D print, large-format printed tooling). Rules alone answer 31,
+  all PASS; the other 7 need a model (Gemini 28/29 bot-style on 11-28). Tests: 186 passed.
+- 11-29 fixes: printed parts keep every size; torsion rule and check; open-ended pipe check; off-tip loads go
+  to the model (see benchmarks/NIGHTLY.md).
 - Scheduled check-ins (8 pm / 6 am) are paused at the owner's request; the subscription ends Dec 1.
 
 ## Open items
 1. Owner tests: OpenCode + Qwen on the PC and laptop (`.\ea.cmd opencode`), a file dragged into an issue,
    and a free claude.ai chat with the prompt sheet.
 2. Proposals waiting for approval: mesh import (STL/OBJ/GLB) as a base for printed parts, then Thingiverse
-   search-first, then concept meshes (Meshy API or a local text-to-3D model). See the last thread's summary.
+   search-first, then concept meshes (Meshy API or a local text-to-3D model): `docs/PROPOSAL-mesh-sources.md`.
 3. Composites stage (later; ask the owner for current work first).
 
 ## Next steps for an AI picking this up

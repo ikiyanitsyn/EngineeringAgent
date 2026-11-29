@@ -485,3 +485,12 @@ def test_thick_cylinder_open_ends():
     assert r.value("von_mises_inner") == pytest.approx(276.4168, rel=1e-5)      # benchmark 013 (open ends)
     r = handcalc.run("pressure.thick_cylinder", {"p": 100, "ri": 30, "ro": 50}, "metric")
     assert r.value("von_mises_inner") == pytest.approx(270.63, rel=1e-3)        # Shigley: closed ends
+
+
+@pytest.mark.parametrize("text", [
+    "A steel bar 300 x 20 x 10 mm fixed at one end, 200 N hanging 100 mm from the fixed end. Deflection at the tip?",
+    "Aluminium 6061 cantilever 250 mm long, 30 x 6 mm, 50 N at the middle. Stress?",
+    "Steel I-beam cantilever 2 m long, 200 mm deep, 100 mm flanges 8 mm thick, 6 mm web, 5 kN halfway along.",
+])
+def test_a_load_along_the_span_is_never_put_at_the_tip(text):
+    assert form_from_words(text) is None       # was: the load moved to the free end (a wrong answer, silently)

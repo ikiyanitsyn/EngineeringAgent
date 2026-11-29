@@ -42,7 +42,7 @@ def _metric(job_folder: Path, name: str):
             return None
         d = json.loads(info.read_text())
         return {"cad.size": d.get("bbox_size"), "cad.valid": bool(d.get("valid")) and d.get("solids", 1) == 1,
-                "cad.volume": d.get("volume")}.get(name)
+                "cad.volume": d.get("volume"), "cad.cylinder": d.get("cylinder_diameters") or []}.get(name)
     r = job_folder / "results.json"
     if not r.exists():
         return None
@@ -53,6 +53,12 @@ def _metric(job_folder: Path, name: str):
 def _judge(exp: dict, got) -> tuple[bool, str]:
     if got is None:
         return False, "no such result"
+    if exp.get("metric") == "cad.cylinder":        # a round feature of this diameter: a pipe seat, a bore, holes
+        d, tol, n = float(exp["diameter"]), float(exp.get("tol", 0.5)), int(exp.get("count", 1))
+        hits = [c for c in got if abs(c["diameter"] - d) <= tol]
+        faces = sum(c.get("faces", 1) for c in hits)
+        seen = ", ".join(f"{c['diameter']:g}" for c in got) or "none"
+        return faces >= n, f"{faces} face(s) of {d:g} +/- {tol:g} mm (want {n}); diameters: {seen}"
     if "max" in exp or "min" in exp:               # a feature must be there: e.g. slots take volume away
         ok = got <= exp.get("max", float("inf")) and got >= exp.get("min", float("-inf"))
         return ok, f"{got:.4g} (allowed {exp.get('min', '-')} .. {exp.get('max', '-')})"
