@@ -236,6 +236,18 @@ def dimensions(t: str, tmpl: str) -> dict:
     m = re.search(NUM + LEN_UNIT + r"\s*(?:thick\s+)?walls?\b", t) or re.search(r"\bwalls?\s*(?:of|=)?\s*" + NUM + LEN_UNIT, t)
     if m and tmpl in ("enclosure", "lid"):
         out["wall"] = _mm(float(m.group(1)), m.group(2))
+        if tmpl == "enclosure" and re.search(r"\bwalls?\s*(?:and|&)\s*(?:the\s*)?(?:floor|base|bottom)\b", t):
+            out["floor"] = out["wall"]                    # "2 mm walls and floor"
+    fl = re.search(NUM + LEN_UNIT + r"\s*(?:thick\s*)?(?:floor|base|bottom)\b", t)
+    if fl and tmpl == "enclosure":
+        out["floor"] = _mm(float(fl.group(1)), fl.group(2))
+    if tmpl == "plate" and not triple and "thickness" in out:   # "3 mm thick plate 100 mm x 50 mm"
+        two = re.search(NUM + LEN_UNIT + r"\s*[x×*]\s*" + NUM + LEN_UNIT + r"(?!\s*[x×*])", t)
+        if two:
+            g = two.groups()
+            unit = g[3] or g[1]
+            out.setdefault("length", _mm(float(g[0]), g[1] or unit))
+            out.setdefault("width", _mm(float(g[2]), g[3] or unit))
     return out
 
 
@@ -889,6 +901,7 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
         if not template_of(f) and not (analysis_intent(first) and _joined_bars(first, f)):
             return None                                  # the original request is not a rules case
     t = " " + user_text.lower().replace("×", "x") + " "
+    t = re.sub(r"(\d(?:\.\d+)?)(\s*(?:mm|cm|in)?)\s+by\s+(?=\d)", r"\1\2 x ", t)     # "100 mm by 50 mm"
     if analysis_intent(user_text):
         joined = _joined_bars(user_text, t)
         if joined:
@@ -933,6 +946,17 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
         if tube:
             return tube
         return None                                      # a tube we cannot set up surely: the model does it
+    lid_too = None
+    if not wants_fea and tmpl == "enclosure":
+        lid_too = re.search(r"\b(with|and|plus) (?:a |its |the )?(?:matching )?lid\b", t)
+        if (re.search(r"\b(inside|internal|inner|interior)\s+(?:dimensions?|size|space|measurements?)\b", t)
+                or re.search(r"\d\s*(?:mm|cm|in)?\s+(?:inside|internal)\b(?!\s+corners?)", t)) and \
+                not re.search(r"\b(outside|external|outer|overall)\b", t) and \
+                {"length", "width", "height"} <= set(form["params"]):
+            p = form["params"]                           # the user gave the space inside: add the walls
+            w, fl = p.get("wall", 2.4), p.get("floor", 2.4)
+            p["_used"] = [p["length"], p["width"], p["height"]]
+            p.update(length=p["length"] + 2 * w, width=p["width"] + 2 * w, height=p["height"] + fl)
     if not wants_fea:
         if unused_lengths(t, form["params"]):
             return None                                  # a size the rules could not place: the model reads it
@@ -941,6 +965,16 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
         pm = next((m for m in PRINT_MATERIALS if re.search(rf"\b{m}\b", t)), None)
         if pm or re.search(PRINT_WORDS, t):
             form["print_material"] = {"nylon": "pa12_sls", "pa12": "pa12_sls"}.get(pm, pm or "petg")
+        if tmpl == "enclosure" and lid_too:              # box AND lid: the lid template fits the box template
+            p = form["params"]
+            kv = " ".join(f"{k}={v:g}" for k, v in p.items())
+            shared = " ".join(f"{k}={p[k]:g}" for k in ("length", "width", "wall", "corner_radius", "boss_diameter")
+                              if k in p)
+            pr = f" --print {form['print_material']}" if form.get("print_material") else ""
+            return {"action": "raw", "request": f'ea make enclosure {kv}{pr} --name "{name}"\n'
+                                                f'ea make lid {shared}{pr} --name "lid"',
+                    "plan": "_A box and a lid that fits it (locating lip inside the walls, screw holes over the "
+                            "bosses)._"}
         return form
     if not material_from_words(user_text):
         return None                                    # the model (or the code) will ask

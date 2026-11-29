@@ -84,7 +84,8 @@ def test_the_body_names_the_part_not_the_title():
             "hanging from the free end. How much does it bend - is it safe?")
     assert "ea make beam length=150 width=12 height=25" in _req(text)
     assert form_from_words("a lid for my electronics box")["template"] == "lid"
-    assert form_from_words("a box with a lid, 100x60x40")["template"] == "enclosure"
+    req = form_from_words("a box with a lid, 100x60x40")["request"]           # both parts, the lid fits the box
+    assert "ea make enclosure length=100 width=60 height=40" in req and "ea make lid length=100 width=60" in req
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -516,3 +517,14 @@ def test_a_force_at_a_plate_corner_is_not_spread_over_the_top():
                            "the far corner. Deflection?") is None
     assert form_from_words("Aluminium plate 200 x 100 x 5 mm clamped along one short edge, 50 N pushing down on "
                            "the top. Deflection?")["loads"][0]["face"] == "zmax"
+
+
+def test_box_details():
+    assert "ea make lid" in form_from_words("Make a box 60 x 40 x 30 with a lid")["request"]
+    p = form_from_words("Box 50 x 50 x 20 mm inside dimensions, 2 mm walls")["params"]
+    assert (p["length"], p["width"], p["height"]) == (54.0, 54.0, 22.4)           # walls added outside the space
+    p = form_from_words("Design a 3D-printable box, 80 x 60 x 30 mm outside, 2 mm walls and floor, open top, "
+                        "with four M3 screw bosses in the inside corners.")["params"]
+    assert p["length"] == 80.0 and p["floor"] == 2.0                             # 'inside corners' is not inside size
+    assert form_from_words("A 3 mm thick PETG plate 100 mm by 50 mm")["params"] == {"thickness": 3.0, "length": 100.0,
+                                                                                   "width": 50.0}
