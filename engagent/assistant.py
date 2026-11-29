@@ -43,7 +43,7 @@ class LLMError(RuntimeError):
 
 OLLAMA = "http://localhost:11434"
 # open models that follow the request format well, best first (any installed model is used otherwise)
-OLLAMA_PREFERRED = ("qwen2.5-coder:32b", "qwen2.5-coder:14b", "qwen2.5:14b", "qwen2.5-coder:7b", "qwen2.5:7b",
+OLLAMA_PREFERRED = ("qwen3.6:35b", "qwen3.6:27b", "qwen3.6", "qwen3-coder:30b", "qwen2.5-coder:32b", "qwen2.5-coder:14b", "qwen2.5:14b", "qwen2.5-coder:7b", "qwen2.5:7b",
                     "llama3.1:8b", "qwen2.5-coder:3b", "llama3.2:3b")
 LOCAL_DEFAULT_MODEL = "qwen2.5-coder:7b"
 
@@ -72,10 +72,43 @@ def ollama_models(timeout: float = 2.0) -> list[str]:
 
 
 def pick_local_model(names: list[str]) -> str | None:
+    """The best installed model: newest Qwen family first (any size / quantisation tag), then the list."""
+    for family in ("qwen3.6", "qwen3.5", "qwen3-coder", "qwen3"):
+        hits = [n for n in names if n.lower().split("/")[-1].startswith(family)]
+        if hits:
+            exact = [w for w in OLLAMA_PREFERRED if w in hits or f"{w}:latest" in hits]
+            return exact[0] if exact else hits[0]
     for want in OLLAMA_PREFERRED:
         if want in names or f"{want}:latest" in names:
             return want
     return names[0] if names else None
+
+
+LMSTUDIO = "http://localhost:1234"
+
+
+def lmstudio_models(timeout: float = 2.0) -> list[str]:
+    """Models LM Studio's local server offers on this machine ([] if its server is not running)."""
+    try:
+        with urllib.request.urlopen(f"{LMSTUDIO}/v1/models", timeout=timeout) as r:
+            ids = [m["id"] for m in json.loads(r.read().decode()).get("data", [])]
+        return [i for i in ids if "embed" not in i.lower()]
+    except Exception:
+        return []
+
+
+THINK_RX = re.compile(r"<think>.*?</think>\s*|^.*?</think>\s*", re.S)
+
+
+def strip_thinking(text: str) -> str:
+    """Drop a reasoning model's <think>...</think> block (Qwen 3.x, DeepSeek-R1) from its reply."""
+    return THINK_RX.sub("", text, count=1) if "</think>" in (text or "") else (text or "")
+
+
+def _local(url: str) -> bool:
+    """A model on this PC or the home network: slow but free, so allow long replies."""
+    return bool(re.match(r"^https?://(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[\w-]+\.local\b)",
+                         url or ""))
 
 
 def settings() -> dict:
@@ -86,6 +119,10 @@ def settings() -> dict:
         local = pick_local_model(ollama_models())
         if local:
             return {"url": f"{OLLAMA}/v1/chat/completions",
+                    "model": os.environ.get("ENGAGENT_LLM_MODEL") or cfg.get("model") or local, "key": None}
+        local = pick_local_model(lmstudio_models())          # LM Studio with its server switched on
+        if local:
+            return {"url": f"{LMSTUDIO}/v1/chat/completions",
                     "model": os.environ.get("ENGAGENT_LLM_MODEL") or cfg.get("model") or local, "key": None}
     url = url or GITHUB_MODELS
     key_env = cfg.get("key_env") or "ENGAGENT_LLM_KEY"
@@ -100,7 +137,7 @@ def settings() -> dict:
 def _post_ollama(base: str, model: str, messages: list[dict], timeout: float, fmt: dict | None = None) -> str:
     """Ollama's native API: lets us raise the context window and constrain the reply to a JSON schema."""
     payload = {"model": model, "messages": messages, "stream": False,
-               "options": {"num_ctx": 8192, "temperature": 0.1}}
+               "options": {"num_ctx": int(os.environ.get("ENGAGENT_NUM_CTX") or 16384), "temperature": 0.1}}
     if fmt:
         payload["format"] = fmt
     body = json.dumps(payload).encode()
@@ -110,7 +147,7 @@ def _post_ollama(base: str, model: str, messages: list[dict], timeout: float, fm
         data = json.loads(r.read().decode("utf-8"))
     if "message" not in data:
         raise LLMError(f"{model} at {base}: unexpected reply {json.dumps(data)[:300]}")
-    return data["message"].get("content") or ""
+    return strip_thinking(data["message"].get("content") or "")
 
 
 def _post(url: str, key: str | None, model: str, messages: list[dict], timeout: float) -> str:
@@ -122,6 +159,8 @@ def _post(url: str, key: str | None, model: str, messages: list[dict], timeout: 
     if key:
         headers["Authorization"] = f"Bearer {key}"
     req = urllib.request.Request(url, data=body, method="POST", headers=headers)
+    if _local(url):                                    # a local model may think for minutes
+        timeout = min(max(timeout, 900), max(time_left(), 30))
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read()
         ctype = r.headers.get("Content-Type", "")
@@ -136,7 +175,7 @@ def _post(url: str, key: str | None, model: str, messages: list[dict], timeout: 
     content = data["choices"][0]["message"].get("content") or ""
     if isinstance(content, list):                      # some providers return parts
         content = "".join(p.get("text", "") for p in content if isinstance(p, dict))
-    return content
+    return strip_thinking(content)
 
 
 LAST_USED: dict = {}             # {"model": ..., "host": ...} of the most recent successful completion

@@ -43,6 +43,9 @@ Claude Code does not need the MCP server inside this repository: the skills driv
 command line directly. The server is for other clients, or for using the toolkit from
 a different project folder.
 
+OpenCode with a local model (Ollama / LM Studio): run `ea opencode`; full guide in
+`docs/LOCAL-AI-OPENCODE.md`.
+
 Free local models: use an MCP-capable front end (LM Studio, Open WebUI with mcpo, Jan,
 Goose, Continue) with a model that supports tool calling. Smaller models follow the
 workflow less reliably: have them call `fea_job_help` first and start from the starter

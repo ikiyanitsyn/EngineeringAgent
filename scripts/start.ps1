@@ -32,6 +32,32 @@ function Open-Latest-Job {
     }
 }
 
+function Start-LocalAgent {
+    Write-Host ""
+    Write-Host "OpenCode (free coding agent) + your own model: it runs the tools itself, like Claude Code." -ForegroundColor Cyan
+    Write-Host "  1  The model runs on THIS computer (Ollama or LM Studio - found automatically)"
+    Write-Host "  2  The model runs on another PC / laptop on my network"
+    $c = Read-Host "Choose 1 or 2"
+    $args2 = @()
+    if ($c -eq "2") { $h = Read-Host "Its IP address or name (e.g. 192.168.1.20)"; if ($h) { $args2 = @("--host", $h.Trim()) } }
+    if (-not (Get-Command opencode -ErrorAction SilentlyContinue)) {
+        if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
+            Write-Host "Installing Node.js (needed to install OpenCode) ..."
+            winget install --id OpenJS.NodeJS.LTS -e --silent --accept-package-agreements --accept-source-agreements
+            $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+        }
+        Write-Host "Installing OpenCode ..."
+        & npm install -g @opencode/cli
+        $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+    }
+    & $ea opencode @args2
+    if ($LASTEXITCODE -ne 0) { return }
+    if (Get-Command opencode -ErrorAction SilentlyContinue) {
+        Write-Host "First message to send:  Read AGENTS.md and CLAUDE.md and follow them. Run .\ea.cmd doctor" -ForegroundColor Green
+        Push-Location $root; & opencode; Pop-Location
+    }
+}
+
 function Get-Units { try { (& $ea units --json | ConvertFrom-Json).units } catch { "metric" } }
 
 function Setup-AI {
@@ -40,7 +66,9 @@ function Setup-AI {
     Write-Host "  1  GitHub Models  - free with your GitHub account (needs a token, 2 minutes)"
     Write-Host "  2  Ollama         - runs on this PC, offline, private (large download, 16 GB RAM recommended)"
     Write-Host "  3  Google Gemini  - free API key from Google AI Studio"
-    $c = Read-Host "Choose 1, 2 or 3"
+    Write-Host "  4  My own model on another PC / laptop on my network (Ollama or LM Studio)"
+    Write-Host "     (LM Studio or Ollama on THIS PC needs no setup: switch its server on and it is found)"
+    $c = Read-Host "Choose 1, 2, 3 or 4"
     if ($c -eq "1") {
         Write-Host "A browser page opens. Create a fine-grained token: any name, expiry as you like,"
         Write-Host "and under 'Account permissions' set 'Models' to 'Read-only'. Copy the token."
@@ -64,6 +92,18 @@ function Setup-AI {
         [Environment]::SetEnvironmentVariable("ENGAGENT_LLM_URL", "http://localhost:11434/v1/chat/completions", "User")
         [Environment]::SetEnvironmentVariable("ENGAGENT_LLM_MODEL", $model, "User")
         [Environment]::SetEnvironmentVariable("ENGAGENT_LLM_KEY", $null, "User")
+    } elseif ($c -eq "4") {
+        $h = Read-Host "That computer's IP address or name (e.g. 192.168.1.20 or my-laptop.local)"
+        if ($h) {
+            $r = & $ea opencode --host $h.Trim() --dry-run --json | ConvertFrom-Json
+            if ($r.ok) {
+                $port = if ($r.backend -eq "ollama") { 11434 } else { 1234 }
+                [Environment]::SetEnvironmentVariable("ENGAGENT_LLM_URL", "http://$($h.Trim()):$port/v1/chat/completions", "User")
+                [Environment]::SetEnvironmentVariable("ENGAGENT_LLM_MODEL", $r.model, "User")
+                [Environment]::SetEnvironmentVariable("ENGAGENT_LLM_KEY", $null, "User")
+                Write-Host "Using $($r.model) ($($r.backend) on $h)." -ForegroundColor Green
+            } else { $r.problems | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow } }
+        }
     } elseif ($c -eq "3") {
         Write-Host "A browser page opens: sign in and click 'Create API key'. Copy the key."
         Start-Process "https://aistudio.google.com/apikey"
@@ -138,6 +178,7 @@ while ($true) {
     Write-Host "  7  Change the free AI used by option 1"
     Write-Host "  8  Check / repair the installation"
     Write-Host "  9  Update EngineeringAgent"
+    Write-Host "  L  Local AI agent: OpenCode + my own model (Qwen in Ollama / LM Studio)"
     Write-Host "  T  Test my AI model (e.g. local Qwen): 6 benchmark cases, a few minutes"
     Write-Host "  0  Exit"
     $c = Read-Host "`nChoose"
@@ -168,6 +209,7 @@ while ($true) {
             else { Write-Host "Download the latest ZIP from GitHub (Code > Download ZIP) and extract it over this folder." }
             Pause-Key
         }
+        { $_ -in "l", "L" } { Start-LocalAgent; Pause-Key }
         { $_ -in "t", "T" } {
             Write-Host "Testing the AI model chosen in option 7 on 6 cases with known answers (rules off)..."
             & $ea bench --model-only --quick

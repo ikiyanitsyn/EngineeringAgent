@@ -525,6 +525,16 @@ def cmd_prompt(a):
         print(text)
 
 
+def cmd_opencode(a):
+    from . import opencode_setup as oc
+    res = oc.setup(backend=a.backend, host=a.host, model=a.model, major=a.format, mcp=a.mcp, dry_run=a.dry_run)
+    lines = oc.lines(res)
+    if a.dry_run and res["ok"]:
+        lines = [json.dumps(res["config"], indent=2)] + lines
+    _out(a, res, lines)
+    return 0 if res["ok"] else 1
+
+
 def cmd_ask(a):
     from . import assistant
     text = " ".join(a.text) if a.text else ""
@@ -709,6 +719,15 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("text", nargs="*", help='e.g. "printable PETG box 100x70x40 with 2.4 mm walls"')
     q.add_argument("--model", help="override the model (see `ea ask --help` / docs)")
     q.add_argument("--dry-run", action="store_true", help="show the request the model writes, do not run it")
+
+    q = add(sub, "opencode", cmd_opencode, "connect OpenCode to your local model (Ollama / LM Studio, this PC or "
+                                           "another on the network): writes opencode.json here")
+    q.add_argument("--backend", choices=["auto", "ollama", "lmstudio"], default="auto")
+    q.add_argument("--host", default="localhost", help="the PC running the model, e.g. 192.168.1.20 or my-pc.local")
+    q.add_argument("--model", help="model name on the server (default: best installed, Qwen 3.6 first)")
+    q.add_argument("--format", type=int, choices=[1, 2], help="OpenCode major version (default: detected)")
+    q.add_argument("--mcp", action="store_true", help="also switch on the 28 engineering MCP tools (more tokens)")
+    q.add_argument("--dry-run", dest="dry_run", action="store_true", help="print the config, write nothing")
 
     q = add(sub, "prompt", cmd_prompt, "print the instructions that turn any chatbot into a request writer")
     q.add_argument("--out", "-o", help="write to a file instead of printing")

@@ -40,7 +40,9 @@ A request is a few plain lines - any chatbot can write them, or you can:
 
 Or just write plain English. In a GitHub issue this works with no setup (a free open model
 runs on GitHub's machine); on your PC `ea ask "printable PETG wall hook for a 5 kg coat"`
-uses Ollama if it is running, or a free Gemini key.
+uses Ollama or LM Studio if it is running, or a free Gemini key.
+A full offline agent: OpenCode + your own Qwen 3.6 - `ea opencode`, guide in
+[docs/LOCAL-AI-OPENCODE.md](docs/LOCAL-AI-OPENCODE.md).
 
 **Beginner walkthrough: [docs/USER-GUIDE.md](docs/USER-GUIDE.md)** (Windows, iPhone, free AI models).
 

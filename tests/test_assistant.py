@@ -80,6 +80,7 @@ def test_missing_settings_are_explained(monkeypatch):
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     monkeypatch.delenv("GH_TOKEN", raising=False)
     monkeypatch.setattr(assistant, "ollama_models", lambda *a, **k: [])   # no local Ollama on this machine
+    monkeypatch.setattr(assistant, "lmstudio_models", lambda *a, **k: [])  # nor LM Studio
     with pytest.raises(assistant.LLMError, match="models: read"):
         assistant.complete([{"role": "user", "content": "hi"}])
 
@@ -439,3 +440,34 @@ def test_a_used_up_daily_quota_is_reported_at_once(monkeypatch):
     finally:
         Busy.daily = False
         srv.shutdown()
+
+
+def test_local_qwen3_models_are_preferred():
+    assert assistant.pick_local_model(["llama3.2:3b", "qwen3.6:27b-q4_K_M"]) == "qwen3.6:27b-q4_K_M"
+    assert assistant.pick_local_model(["qwen2.5-coder:7b", "qwen3.6:35b-a3b"]) == "qwen3.6:35b-a3b"
+    assert assistant.pick_local_model(["qwen/qwen3.6-27b"]) == "qwen/qwen3.6-27b"   # LM Studio ids
+    assert assistant.pick_local_model([]) is None
+
+
+def test_thinking_is_stripped():
+    assert assistant.strip_thinking("<think>hmm\nlong</think>\nPlan: x") == "Plan: x"
+    assert assistant.strip_thinking("reasoning without opening tag</think>ea make beam") == "ea make beam"
+    assert assistant.strip_thinking("no thinking here") == "no thinking here"
+
+
+def test_local_hosts_are_recognised():
+    for u in ("http://localhost:1234/v1/chat/completions", "http://192.168.1.20:11434/v1/chat/completions",
+              "http://10.0.0.5:1234/v1", "http://my-pc.local:11434/v1"):
+        assert assistant._local(u), u
+    assert not assistant._local("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
+
+
+def test_lm_studio_is_found_when_ollama_is_not(monkeypatch):
+    for v in ("ENGAGENT_LLM_URL", "ENGAGENT_LLM_KEY", "ENGAGENT_LLM_MODEL"):
+        monkeypatch.delenv(v, raising=False)
+    monkeypatch.setattr(assistant.config, "load", lambda: {})
+    monkeypatch.setattr(assistant, "ollama_models", lambda *a, **k: [])
+    monkeypatch.setattr(assistant, "lmstudio_models", lambda *a, **k: ["qwen/qwen3.6-35b-a3b"])
+    s = assistant.settings()
+    assert s["url"] == "http://localhost:1234/v1/chat/completions"
+    assert s["model"] == "qwen/qwen3.6-35b-a3b" and s["key"] is None

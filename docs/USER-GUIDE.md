@@ -451,6 +451,12 @@ the `EngineeringAgent` folder, and make this your first message:
 `AGENTS.md` is written for this purpose: it lists the commands and the rules for any
 AI, not just Claude.
 
+### Route 2b - OpenCode + your own model (Qwen 3.6 in Ollama or LM Studio), fully offline
+
+START-HERE option **L**, or `ea opencode`, connects the free OpenCode agent to a model on this PC or on
+another computer on your home network. The complete step-by-step guide - model choice, LM Studio and Ollama
+settings, network sharing, troubleshooting and a cheat sheet - is [`LOCAL-AI-OPENCODE.md`](LOCAL-AI-OPENCODE.md).
+
 ### Route 3 - a local model on your own PC, connected as "tools" (MCP)
 
 Fully offline and free; needs a reasonably strong PC (16 GB RAM or more, a graphics
