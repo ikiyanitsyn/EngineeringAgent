@@ -504,3 +504,15 @@ def test_pushing_up_is_up():
 def test_a_bar_cooled_all_along_is_not_an_end_cooled_bar():
     assert form_from_words("Aluminium bar 200 x 20 x 20 mm, one end held at 100 C, the rest in air at 20 C with "
                            "h = 10 W/m2K. Tip temperature?") is None    # was: air on the far end face only
+
+
+def test_feet_and_a_square_section():
+    f = form_from_words("Steel bar 2 ft long, 1 in square, fixed at one end, 100 lb at the free end. Deflection?")
+    assert f["params"] == pytest.approx({"length": 609.6, "width": 25.4, "height": 25.4})
+
+
+def test_a_force_at_a_plate_corner_is_not_spread_over_the_top():
+    assert form_from_words("Aluminium plate 200 x 100 x 5 mm clamped along one short edge, 50 N pushing down at "
+                           "the far corner. Deflection?") is None
+    assert form_from_words("Aluminium plate 200 x 100 x 5 mm clamped along one short edge, 50 N pushing down on "
+                           "the top. Deflection?")["loads"][0]["face"] == "zmax"

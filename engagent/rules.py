@@ -15,7 +15,7 @@ import re
 from .guard import analysis_intent, material_from_words
 
 NUM = r"(\d+(?:\.\d+)?)"
-LEN_UNIT = r"\s*(mm|cm|millimet(?:er|re)s?|centimet(?:er|re)s?|met(?:er|re)s?|m|in|inch|inches|\"|')?"
+LEN_UNIT = r"\s*(mm|cm|millimet(?:er|re)s?|centimet(?:er|re)s?|met(?:er|re)s?|ft|feet|foot|m|in|inch|inches|\"|')?"
 
 TEMPLATE_WORDS = [  # order matters: more specific first
     ("phone_stand", r"phone stand|tablet stand|phone holder"),
@@ -50,7 +50,7 @@ def _mm(value: float, unit: str | None) -> float:
     unit = (unit or "mm").lower()
     unit = re.sub(r"^millimet(er|re)s?$", "mm", re.sub(r"^centimet(er|re)s?$", "cm", re.sub(r"^met(er|re)s?$", "m", unit)))
     return value * {"mm": 1, "cm": 10, "m": 1000, "in": 25.4, "inch": 25.4, "inches": 25.4, '"': 25.4,
-                    "'": 304.8}.get(unit, 1)
+                    "'": 304.8, "ft": 304.8, "feet": 304.8, "foot": 304.8}.get(unit, 1)
 
 
 def template_of(t: str) -> str | None:
@@ -86,6 +86,9 @@ def dimensions(t: str, tmpl: str) -> dict:
                 "enclosure": ("length", "width", "height"), "lid": ("length", "width", "thickness")}.get(tmpl)
         if keys:
             out.update(zip(keys, (a, b, c)))
+    sq = re.search(NUM + LEN_UNIT + r"\s*square\b(?!\s*(?:tube|tubing|hollow|section tube))", t)
+    if not triple and tmpl == "beam" and sq and not re.search(NUM + LEN_UNIT + r"\s*[x×*]", t):
+        out["width"] = out["height"] = _mm(float(sq.group(1)), sq.group(2))      # "1 in square" bar
     if not triple and tmpl == "beam":                     # "40 x 80 mm (section)" = width x height
         two = re.search(NUM + LEN_UNIT + r"\s*[x×*]\s*" + NUM + LEN_UNIT + r"(?!\s*[x×*])", t)
         if two:
@@ -312,6 +315,9 @@ def _mechanical(t: str, tmpl: str, form: dict) -> dict | None:
             return None
         if not re.search(r"\b(top|on the plate|on it|face|surface|pushing|pressure|load(?:ed)? on)\b", t):
             return None
+        if forces and (off_tip(t) or re.search(r"\b(corners?|edges? of the top|tip|free (?:edge|end)|far (?:edge|end)|"
+                                                r"point|spot|bolt|hole)\b", t.split("fixed")[-1].split("clamped")[-1])):
+            return None                                  # a force at one place, not spread on the top: the model
         face = "zmax"
     else:
         return None
