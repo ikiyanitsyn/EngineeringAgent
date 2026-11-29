@@ -40,7 +40,7 @@ ea analyze <last|template> [name=value ...] -m MATERIAL [supports] [loads] [opti
              beam.natural_frequency L E b h density | column.euler_buckling L E b h ends=fixed_free |
              axial.bar P L A E | thermal.wall_conduction_convection k L h T_fixed T_ambient |
              beam.fixed_fixed_center_load P L E b h | torsion.round_shaft T L D (G or E nu) -> twist |
-             pressure.thick_cylinder p ri ro -> von_mises_inner | kt.plate_hole_tension P w d t -> peak_stress |
+             pressure.thick_cylinder p ri ro closed_ends(true|false) -> von_mises_inner | kt.plate_hole_tension P w d t -> peak_stress |
              thermal.fin_straight k h P(perimeter) A L T_base T_ambient -> T_tip | thermal.free_expansion L cte dT | thermal.restrained_bar E cte dT |
              thermal.lumped_transient | plate.circular_uniform | plate.rectangular_uniform
              (use only these names; `ea calc` lists all of them and `ea calc NAME --help-calc` their inputs)

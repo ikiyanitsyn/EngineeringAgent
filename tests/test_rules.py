@@ -470,3 +470,18 @@ def test_torsion_rule(text, want):
 def test_torsion_needs_a_held_end():
     assert form_from_words("A steel shaft 20 mm diameter, 200 mm long, 100 N m torque, on two bearings. "
                            "Stress?") is None
+
+
+def test_thin_pipe_with_wall_is_a_rules_case():
+    f = form_from_words("A steel pipe 100 mm outside diameter, 3 mm wall, 500 mm long, 20 bar inside. "
+                        "What is the hoop stress?")
+    assert f and "Cylinder(50, 30" in f["request"] and "Cylinder(47, 30" in f["request"]   # a 30 mm slice
+    assert "closed_ends=false" in f["request"] and "slice" in f["plan"]
+
+
+def test_thick_cylinder_open_ends():
+    from engagent import handcalc
+    r = handcalc.run("pressure.thick_cylinder", {"p": 100, "ri": 30, "ro": 50, "closed_ends": "false"}, "metric")
+    assert r.value("von_mises_inner") == pytest.approx(276.4168, rel=1e-5)      # benchmark 013 (open ends)
+    r = handcalc.run("pressure.thick_cylinder", {"p": 100, "ri": 30, "ro": 50}, "metric")
+    assert r.value("von_mises_inner") == pytest.approx(270.63, rel=1e-3)        # Shigley: closed ends

@@ -52,16 +52,17 @@ def thin_cylinder(p, D, t, closed_ends=True):
 
 
 @calc("pressure.thick_cylinder", "Thick-walled cylinder under internal pressure (Lame)",
-      {"p": "pressure", "ri": "length", "ro": "length"},
+      {"p": "pressure", "ri": "length", "ro": "length", "closed_ends": "text"},
       {"hoop_stress_inner": "pressure", "hoop_stress_outer": "pressure",
        "radial_stress_inner": "pressure", "axial_stress": "pressure", "von_mises_inner": "pressure"},
       ["sigma_hoop(r) = p ri^2 (1 + ro^2 / r^2) / (ro^2 - ri^2)",
        "sigma_r(r) = p ri^2 (1 - ro^2 / r^2) / (ro^2 - ri^2)",
-       "sigma_axial = p ri^2 / (ro^2 - ri^2) (closed ends)"],
+       "sigma_axial = p ri^2 / (ro^2 - ri^2) (closed ends; 0 for open ends: closed_ends=false)"],
       "Shigley's Mechanical Engineering Design, 10th ed., Eq. 3-49 to 3-51")
-def thick_cylinder(p, ri, ro):
+def thick_cylinder(p, ri, ro, closed_ends=True):
     k = p * ri**2 / (ro**2 - ri**2)
-    sh, sr, sa = k * (1 + ro**2 / ri**2), -p, k
+    closed = str(closed_ends).lower() not in ("false", "0", "no", "open")
+    sh, sr, sa = k * (1 + ro**2 / ri**2), -p, (k if closed else 0.0)
     vm = math.sqrt(((sh - sr)**2 + (sr - sa)**2 + (sa - sh)**2) / 2)
     return {"hoop_stress_inner": sh, "hoop_stress_outer": 2 * k, "radial_stress_inner": sr,
             "axial_stress": sa, "von_mises_inner": vm}

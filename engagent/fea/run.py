@@ -393,7 +393,10 @@ def _checks(job: Job, mesh: Mesh, log: RunLog, metrics: dict, info: dict, hand: 
     if job.analysis == "static" and "max_displacement" in metrics and "applied_force" in metrics:
         u = np.array(metrics["max_displacement"]["vector"])
         f = np.array(metrics["applied_force"]["vector"])
-        if np.linalg.norm(u) > 0 and np.linalg.norm(f) > 0:
+        gross = float(info.get("applied_gross", 0.0))
+        # a self-balanced load (internal pressure) has no net direction to follow: skip, as the
+        # equilibrium check judges such loads by the gross load
+        if np.linalg.norm(u) > 0 and np.linalg.norm(f) > 0 and np.linalg.norm(f) >= 0.05 * gross:
             cosang = float(u @ f / (np.linalg.norm(u) * np.linalg.norm(f)))
             add("sanity", "Displacement follows the load direction", PASS if cosang > 0 else WARN,
                 f"cosine between peak displacement and net load = {cosang:.2f}")

@@ -563,15 +563,19 @@ def _pressurised_tube(t: str) -> dict | None:
     pr = re.findall(PRESSURE_RX, t)
     od = re.search(NUM + r"\s*mm\s*(?:outside|outer|o\.?d\.?)(?:\s*diameter)?", t)
     bore = re.search(NUM + r"\s*mm\s*(?:bore|inside diameter|inner diameter|i\.?d\.?)", t)
+    wall = re.search(NUM + r"\s*mm\s*(?:thick\s*)?wall", t) or re.search(r"\bwall\s*(?:thickness\s*)?(?:of|=|:|is)?\s*" + NUM + r"\s*mm", t)
     L = re.search(NUM + r"\s*mm\s*long", t)
     mat = material_from_words(t)
-    if len(pr) != 1 or not (od and bore and L and mat):
+    if len(pr) != 1 or not (od and (bore or wall) and mat):
         return None
     from .structured import TO_MPA
     mag, unit = pr[0]
     p = float(mag) * TO_MPA[{"mpa": "MPa", "kpa": "kPa", "bar": "bar", "psi": "psi"}[unit]]
-    ro, ri, Lv = float(od.group(1)) / 2, float(bore.group(1)) / 2, float(L.group(1))
-    if ri >= ro:
+    ro = float(od.group(1)) / 2
+    ri = float(bore.group(1)) / 2 if bore else ro - float(wall.group(1))
+    # an open-ended tube's stresses do not depend on its length: without one, model a slice twice the OD long
+    Lv = min(float(L.group(1)) if L else 1e9, 4 * ro, 10 * (ro - ri))   # a slice: same stresses, small mesh
+    if not 0 < ri < ro:
         return None
     closed = bool(re.search(r"\b(closed|capped|sealed) ends?\b|\bends? (?:are )?(?:closed|capped|sealed)\b", t))
     ends = f" --pressure zmin+zmax {-p * ri * ri / (ro * ro - ri * ri):.6g}" if closed else ""
@@ -581,10 +585,14 @@ def _pressurised_tube(t: str) -> dict | None:
            f"ea analyze last -m {mat} --slide zmin z --slide point:{ro:g},0,0 y --slide point:{-ro:g},0,0 y "
            f"--slide point:0,{ro:g},0 x "
            f"--pressure cyl:{ri:g} {p:.6g}{ends} "
-           f"--check \"pressure.thick_cylinder p={p:.6g} ri={ri:g} ro={ro:g} -> von_mises_inner@max_von_mises\"\n```")
-    return {"action": "raw", "request": req, "derived": [p] + ([p * ri * ri / (ro * ro - ri * ri)] if closed else []),
+           f"--check \"pressure.thick_cylinder p={p:.6g} ri={ri:g} ro={ro:g} closed_ends={'true' if closed else 'false'} "
+           f"-> von_mises_inner@max_von_mises\"\n```")
+    return {"action": "raw", "request": req,
+            "derived": [p, ri, 2 * ri, Lv] + ([p * ri * ri / (ro * ro - ri * ri)] if closed else []),
             "plan": f"_A tube {2 * ro:g} mm outside, {2 * ri:g} mm bore, {p:g} MPa inside, "
-                    f"{'closed' if closed else 'open'} ends; one end slides on its plane and three points are held only around "
+                    + ("" if L and Lv == float(L.group(1)) else
+                       f"modelled as a {Lv:g} mm long slice (the wall stresses do not depend on the length), ")
+                    + f"{'closed' if closed else 'open'} ends; one end slides on its plane and three points are held only around "
                     "the tube (so it can still grow), stopping rigid motion. "
                     "Checked against Lame's thick-cylinder solution (von Mises at the bore)._"}
 
