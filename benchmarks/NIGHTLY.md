@@ -23,6 +23,10 @@ Found and fixed:
    when the net load is < 5 % of the gross - same principle as the approved equilibrium change.
 5. A cantilever load placed along the span ('200 N hanging 100 mm from the fixed end', '50 N at the middle')
    was moved to the free tip - a wrong answer with no warning. Such loads now go to the model.
+6. Probe rounds 2-3 (later the same day): '500 N ... pushing up' was applied downward; 'one end at 100 C, the
+   rest in air' was cooled on the end face only; a force 'at the far corner' of a plate was spread over the
+   top; '2 ft long, 1 in square' asked for a section it was given. All fixed; the feet case runs end to end
+   (4.60 mm, hand check 0.4 %).
 
 ### Cases
 - 4 new (035-038): thin pipe under pressure, steel tube in torsion, 22 mm pipe clamp, bolted flange (new
@@ -31,7 +35,7 @@ Found and fixed:
 ### Scores (rules only - no AI model reachable from this session)
 - Before: 26 / 34 by rules, all PASS (0.0-1.7 % off); 8 cases need a model.
 - After: 31 / 38 by rules (adds torsion 011 and the 4 new cases), all PASS; new cases 4 / 4 (thin pipe and
-  tube torsion 0.0 % off, clamp seat 22 mm, flange 150 / 50 / 8 x 11 mm). Tests 165 -> 186.
+  tube torsion 0.0 % off, clamp seat 22 mm, flange 150 / 50 / 8 x 11 mm). Tests 165 -> 190.
 - The 7 model cases (cable clip, comb, knob, 4 LFAM) were not re-run: no model is reachable here; the rules
   and sheet changes do not touch them (Gemini 4 / 4 LFAM and 28 / 29 overall stand from 11-28).
 
