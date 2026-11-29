@@ -29,6 +29,9 @@ The user wants results with as little back-and-forth as possible.
   cloud or phone session, send `report.pdf` (and the STL for printing) to the user as files, and
   commit + push the job folder so it is on GitHub.
 
+- **End each thread** with a short handoff summary, and keep `HANDOFF.md` current (state, hardware and
+  local AI, open items, next steps) so a new chat - or another AI - can continue from it.
+
 ## Running the tools
 
 - Always call the toolkit through the launcher: `./ea <command>` (Git Bash, Linux, macOS)

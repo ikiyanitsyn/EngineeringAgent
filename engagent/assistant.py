@@ -111,22 +111,40 @@ def _local(url: str) -> bool:
                          url or ""))
 
 
+def _local_auto() -> dict | None:
+    """A model already running nearby, no settings needed: the user's own OpenCode default (e.g. a llama-server
+    on the gaming PC, key in a file), then Ollama, LM Studio and llama-server on this machine."""
+    from . import localai
+    oc = localai.opencode_default()
+    if oc:
+        return {"url": oc["base"] + "/chat/completions", "model": oc["model"], "key": oc["key"]}
+    local = pick_local_model(ollama_models())
+    if local:
+        return {"url": f"{OLLAMA}/v1/chat/completions", "model": local, "key": None}
+    local = pick_local_model(lmstudio_models())          # LM Studio with its server switched on
+    if local:
+        return {"url": f"{LMSTUDIO}/v1/chat/completions", "model": local, "key": None}
+    key = localai.key_from_file(os.environ.get("ENGAGENT_LLM_KEY_FILE"))
+    local = pick_local_model(localai.probe("http://127.0.0.1:8080/v1", key) or [])     # llama.cpp llama-server
+    if local:
+        return {"url": "http://127.0.0.1:8080/v1/chat/completions", "model": local, "key": key}
+    return None
+
+
 def settings() -> dict:
-    """Which model to use: explicit settings > a running local Ollama > GitHub Models (token)."""
+    """Which model to use: explicit settings > a model already running nearby > GitHub Models (token)."""
+    from . import localai
     cfg = config.load().get("llm") or {}
     url = os.environ.get("ENGAGENT_LLM_URL") or cfg.get("url")
+    key_file = os.environ.get("ENGAGENT_LLM_KEY_FILE") or cfg.get("key_file")
     if not url and not os.environ.get("ENGAGENT_LLM_KEY"):
-        local = pick_local_model(ollama_models())
-        if local:
-            return {"url": f"{OLLAMA}/v1/chat/completions",
-                    "model": os.environ.get("ENGAGENT_LLM_MODEL") or cfg.get("model") or local, "key": None}
-        local = pick_local_model(lmstudio_models())          # LM Studio with its server switched on
-        if local:
-            return {"url": f"{LMSTUDIO}/v1/chat/completions",
-                    "model": os.environ.get("ENGAGENT_LLM_MODEL") or cfg.get("model") or local, "key": None}
+        auto = _local_auto()
+        if auto:
+            auto["model"] = os.environ.get("ENGAGENT_LLM_MODEL") or cfg.get("model") or auto["model"]
+            return auto
     url = url or GITHUB_MODELS
     key_env = cfg.get("key_env") or "ENGAGENT_LLM_KEY"
-    key = os.environ.get(key_env) or os.environ.get("ENGAGENT_LLM_KEY")
+    key = os.environ.get(key_env) or os.environ.get("ENGAGENT_LLM_KEY") or localai.key_from_file(key_file)
     if not key and "models.github.ai" in url:
         key = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     model = os.environ.get("ENGAGENT_LLM_MODEL") or cfg.get("model") or \

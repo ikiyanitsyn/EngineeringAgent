@@ -5,12 +5,22 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from engagent import opencode_setup as oc
+from engagent import localai, opencode_setup as oc
 
 
-def _serve(payloads, bind="127.0.0.1"):
+@pytest.fixture(autouse=True)
+def no_global_opencode(monkeypatch, tmp_path_factory):
+    """This machine's own OpenCode settings must not leak into the tests."""
+    monkeypatch.setenv("OPENCODE_CONFIG_DIR", str(tmp_path_factory.mktemp("noconfig")))
+    monkeypatch.delenv("OPENCODE_CONFIG", raising=False)
+    monkeypatch.setitem(oc.PORTS, "llamacpp", 9)
+
+
+def _serve(payloads, bind="127.0.0.1", key=None):
     class H(BaseHTTPRequestHandler):
         def do_GET(self):
+            if key and self.headers.get("Authorization") != f"Bearer {key}" and self.path != "/v1/models":
+                self.send_response(401); self.end_headers(); return
             body = payloads.get(self.path)
             if body is None:
                 self.send_response(404); self.end_headers(); return
@@ -72,9 +82,74 @@ def test_remote_ollama_gives_ea_settings(tmp_path, monkeypatch):
     assert any("setx ENGAGENT_LLM_URL" in l for l in oc.lines(res))
 
 
+def test_llama_server_with_key_file_v1(tmp_path, monkeypatch):
+    srv = _serve({"/v1/models": {"object": "list", "data": [{"id": "qwen3.6-35b-a3b"}]}})
+    monkeypatch.setitem(oc.PORTS, "llamacpp", srv.server_port)
+    monkeypatch.setitem(oc.PORTS, "ollama", 9)
+    monkeypatch.setitem(oc.PORTS, "lmstudio", 9)
+    monkeypatch.setattr(oc, "opencode_major", lambda *a: 1)
+    kf = tmp_path / "api-key.txt"
+    kf.write_text("s3cret\n")
+    try:
+        res = oc.setup(host="127.0.0.1", repo=tmp_path, key_file=str(kf))
+    finally:
+        srv.shutdown()
+    text = (tmp_path / "opencode.json").read_text()
+    assert "s3cret" not in text and "s3cret" not in "\n".join(oc.lines(res))      # the key stays in its file
+    p = json.loads(text)["provider"]["llamacpp"]
+    assert p["options"]["apiKey"] == "{file:" + kf.as_posix() + "}"
+    assert res["model"] == "qwen3.6-35b-a3b" and res["ea_env"]["ENGAGENT_LLM_KEY_FILE"] == str(kf)
+
+
+def test_users_own_opencode_setup_is_reused(tmp_path, monkeypatch):
+    """Like the gaming PC + laptop: provider 'pc' (llama-server, key file) is the default; LM Studio the spare."""
+    pc = _serve({"/v1/models": {"data": [{"id": "qwen3.6-35b-a3b"}]}}, key="k1")
+    lm = _serve({"/v1/models": {"data": [{"id": "qwen/qwen3.6-35b-a3b"}]}})
+    cdir = tmp_path / "cfg"
+    cdir.mkdir()
+    (cdir / "qwen.key").write_text("k1")
+    def write_global(pc_port):
+        (cdir / "opencode.json").write_text("""{
+          // my setup
+          "$schema": "https://opencode.ai/config.json",
+          "model": "pc/qwen3.6-35b-a3b",
+          "provider": {
+            "pc": {"npm": "@ai-sdk/openai-compatible",
+                   "options": {"baseURL": "http://127.0.0.1:%d/v1", "apiKey": "{file:./qwen.key}"},
+                   "models": {"qwen3.6-35b-a3b": {}}},
+            "lmstudio": {"npm": "@ai-sdk/openai-compatible",
+                         "options": {"baseURL": "http://127.0.0.1:%d/v1"},
+                         "models": {"qwen/qwen3.6-35b-a3b": {}}},
+          },
+        }""" % (pc_port, lm.server_port))
+    monkeypatch.setenv("OPENCODE_CONFIG_DIR", str(cdir))
+    monkeypatch.setattr(oc, "opencode_major", lambda *a: 1)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    try:
+        write_global(pc.server_port)
+        res = oc.setup(repo=repo)
+        assert res["reused"] and res["backend"] == "pc" and res["model"] == "qwen3.6-35b-a3b"
+        cfg = json.loads((repo / "opencode.json").read_text())
+        assert "model" not in cfg and "provider" not in cfg and cfg["instructions"]   # global default kept
+        own = localai.opencode_default()
+        assert own["key"] == "k1" and own["base"].endswith(f":{pc.server_port}/v1")
+        write_global(9)                                     # the PC's Qwen is off (gaming): LM Studio answers
+        res = oc.setup(repo=repo)
+        assert res["backend"] == "lmstudio"
+        assert json.loads((repo / "opencode.json").read_text())["model"] == "lmstudio/qwen/qwen3.6-35b-a3b"
+    finally:
+        pc.shutdown(); lm.shutdown()
+
+
+def test_jsonc():
+    assert localai.load_jsonc('{"a": "http://x//y", /* c */ "b": [1,2,], // end\n}') == {"a": "http://x//y",
+                                                                                        "b": [1, 2]}
+
+
 def test_no_server_explains(monkeypatch, tmp_path):
     monkeypatch.setitem(oc.PORTS, "ollama", 9)
     monkeypatch.setitem(oc.PORTS, "lmstudio", 9)
     res = oc.setup(repo=tmp_path)
-    assert not res["ok"] and len(res["problems"]) == 2
+    assert not res["ok"] and len(res["problems"]) == 3
     assert "Developer tab" in " ".join(oc.lines(res))

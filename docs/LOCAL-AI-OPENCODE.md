@@ -14,10 +14,43 @@ Keep this page. Everything you need is here; section 10 is a one-screen cheat sh
 |---|---|---|---|
 | **A** | PC, in Ollama | PC | the PC has the memory for Qwen 3.6 (about 20 GB of RAM + VRAM) |
 | **B** | Laptop, in LM Studio | Laptop | the laptop can hold the model itself |
-| **C** | PC (Ollama) or laptop (LM Studio) | the other machine, over home Wi-Fi | one machine is strong, the other is where you sit |
+| **C** | PC (Ollama or llama.cpp) or laptop (LM Studio) | the other machine, over home Wi-Fi | one machine is strong, the other is where you sit |
 
 You can use all three. Each machine needs EngineeringAgent installed (section 2). Only the machine that
 runs the model needs the model.
+
+### Your two machines (already set up - start here)
+
+The PC "hpomen" (RTX 3080 10 GB, 64 GB RAM) runs Qwen 3.6 35B-A3B (UD-Q4_K_XL) in **llama.cpp's
+llama-server** on port 8080, with an API key and 64k context, at about 53 tokens/s. It is switched by the
+**Qwen ON / Qwen OFF** shortcuts and unloads itself when a game starts. The laptop (MSI GF75, GTX 1650 Ti
+4 GB, 32 GB RAM) has LM Studio with the same model at about 18 tokens/s. Both have OpenCode 1.19.6, and
+the laptop's OpenCode uses the PC first (`pc` provider, `http://hpomen.local:8080/v1`) and LM Studio as the
+spare.
+
+That is setup C plus B, and nothing in it needs to change. EngineeringAgent simply reuses it:
+
+1. Put EngineeringAgent on each machine (section 2), e.g. in `C:\ai\EngineeringAgent`, outside OneDrive.
+2. PC: click **Qwen ON**. On the laptop, also start LM Studio's server if you want the spare.
+3. In the EngineeringAgent folder, once per machine:
+
+       .\ea.cmd opencode
+
+   It reads your OpenCode settings (never changes them), checks which server answers, and writes only the
+   EngineeringAgent instructions into this folder's `opencode.json`. If the PC's Qwen is off, it picks the
+   laptop's LM Studio for this folder and says so. Run it again when you switch.
+4. Start `opencode` **in the EngineeringAgent folder**, not in `C:\ai\workspace`, and send the first message
+   (section 7A). Your Tavily web search and other global settings still work.
+5. `.\ea.cmd ask "..."` and START-HERE option 1 also need no settings now. They use the same OpenCode default
+   (reading the key from its file, never printing it), else LM Studio, Ollama or llama-server on this machine.
+
+Laptop tip: LM Studio is loaded with context 8192. That is fine for `ea ask` but too small for OpenCode on the
+laptop's own model (the agent's instructions alone are about 9k tokens). Reload it with **Context Length
+32768**: the 35B-A3B model's memory grows only a little, but check that the speed stays acceptable. The PC
+already runs 65536.
+
+While gaming, the PC unloads Qwen by design: `ea opencode` / `ea ask` fall back to the laptop, or click
+Qwen ON after gaming.
 
 ## 2. One-time: EngineeringAgent on each machine
 
@@ -110,12 +143,15 @@ In the EngineeringAgent folder:
 
 | Setup | Command |
 |---|---|
+| Your OpenCode already has the provider (your machines) | `.\ea.cmd opencode` (reused as it is) |
 | A (PC, model on the PC) | `.\ea.cmd opencode` |
 | B (laptop, model on the laptop) | `.\ea.cmd opencode` |
 | C (model on the other machine) | `.\ea.cmd opencode --host 192.168.1.20` (that machine's address, section 6) |
+| llama-server with an API key | `.\ea.cmd opencode --backend llamacpp --host my-pc.local --key-file C:\path\api-key.txt` |
 
 What it does:
-- finds Ollama (port 11434) or LM Studio (port 1234);
+- reuses the providers in your own OpenCode settings when they answer, otherwise
+- finds Ollama (port 11434), LM Studio (port 1234) or llama.cpp's llama-server (port 8080);
 - picks the best installed model, Qwen 3.6 first (`--model NAME` to choose another);
 - detects OpenCode 1 or 2;
 - writes `opencode.json` in this folder. The file is git-ignored, so your global OpenCode settings stay
@@ -123,6 +159,8 @@ What it does:
 
 Options:
 - `--backend ollama|lmstudio` to force one server;
+- `--no-reuse` to ignore your OpenCode providers; `--key-file FILE` for a server with an API key
+  (the key stays in its file: the settings point at the file);
 - `--mcp` to also switch on the 28 engineering tools (section 7C; costs extra context);
 - `--dry-run` to only show the settings.
 
@@ -284,12 +322,16 @@ Optional engineering tools (MCP), with your own path:
 | The model writes tool calls as text or inside its thinking (LM Studio) | Update LM Studio. Use the official Qwen 3.6 build from Discover. Reload with context 32768. |
 | It forgets instructions, loops, or replies with nonsense | The memory window is too small. Ollama: `setx OLLAMA_CONTEXT_LENGTH 32768`, then restart Ollama. LM Studio: reload with Context Length 32768. Start a new session (`/new`). |
 | Very slow | Use the 35B-A3B model (faster per word). Close other GPU programs. Or run the model on the stronger machine (setup C). |
+| `401 Unauthorized` (llama-server) | The API key file is missing or differs between the machines. Check the file the provider points to (`{file:...}` in your OpenCode settings). Never paste the key into a chat. |
 | `curl` from the other machine times out | Firewall or network type. Wi-Fi must be **Private**; allow the port (section 6). Check the address with `ipconfig` again. |
 | OpenCode ignores `opencode.json` | Start OpenCode **inside** the EngineeringAgent folder. Check `opencode --version`; if `ea opencode` guessed the wrong version, use `--format 1` or `--format 2`. |
 | `opencode` not found after installing | Close and reopen PowerShell. Check `npm -v`. |
 | A result FAILs its hand check | Usually a support or load on the wrong face. Ask the agent to run `.\ea.cmd cad faces jobs\NN\part.step` and check. Never accept a FAIL as a result. |
 
 ## 10. Cheat sheet
+
+    # your PC + laptop: Qwen ON, then in the EngineeringAgent folder
+    .\ea.cmd opencode ; opencode
 
     # model machine (once)
     ollama pull qwen3.6:35b ; setx OLLAMA_CONTEXT_LENGTH 32768     # PC / Ollama

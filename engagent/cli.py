@@ -527,7 +527,8 @@ def cmd_prompt(a):
 
 def cmd_opencode(a):
     from . import opencode_setup as oc
-    res = oc.setup(backend=a.backend, host=a.host, model=a.model, major=a.format, mcp=a.mcp, dry_run=a.dry_run)
+    res = oc.setup(backend=a.backend, host=a.host, model=a.model, major=a.format, mcp=a.mcp, dry_run=a.dry_run,
+                   key_file=a.key_file, reuse=not a.no_reuse)
     lines = oc.lines(res)
     if a.dry_run and res["ok"]:
         lines = [json.dumps(res["config"], indent=2)] + lines
@@ -722,8 +723,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     q = add(sub, "opencode", cmd_opencode, "connect OpenCode to your local model (Ollama / LM Studio, this PC or "
                                            "another on the network): writes opencode.json here")
-    q.add_argument("--backend", choices=["auto", "ollama", "lmstudio"], default="auto")
-    q.add_argument("--host", default="localhost", help="the PC running the model, e.g. 192.168.1.20 or my-pc.local")
+    q.add_argument("--backend", choices=["auto", "ollama", "lmstudio", "llamacpp"], default="auto")
+    q.add_argument("--host", help="the PC running the model, e.g. 192.168.1.20 or my-pc.local (default: this one)")
+    q.add_argument("--key-file", dest="key_file", help="file holding the server's API key (llama-server --api-key)")
+    q.add_argument("--no-reuse", dest="no_reuse", action="store_true",
+                   help="ignore your global OpenCode providers and define one here")
     q.add_argument("--model", help="model name on the server (default: best installed, Qwen 3.6 first)")
     q.add_argument("--format", type=int, choices=[1, 2], help="OpenCode major version (default: detected)")
     q.add_argument("--mcp", action="store_true", help="also switch on the 28 engineering MCP tools (more tokens)")

@@ -81,6 +81,7 @@ def test_missing_settings_are_explained(monkeypatch):
     monkeypatch.delenv("GH_TOKEN", raising=False)
     monkeypatch.setattr(assistant, "ollama_models", lambda *a, **k: [])   # no local Ollama on this machine
     monkeypatch.setattr(assistant, "lmstudio_models", lambda *a, **k: [])  # nor LM Studio
+    monkeypatch.setattr(assistant, "_local_auto", lambda: None)            # nor anything else nearby
     with pytest.raises(assistant.LLMError, match="models: read"):
         assistant.complete([{"role": "user", "content": "hi"}])
 
@@ -468,6 +469,8 @@ def test_lm_studio_is_found_when_ollama_is_not(monkeypatch):
     monkeypatch.setattr(assistant.config, "load", lambda: {})
     monkeypatch.setattr(assistant, "ollama_models", lambda *a, **k: [])
     monkeypatch.setattr(assistant, "lmstudio_models", lambda *a, **k: ["qwen/qwen3.6-35b-a3b"])
+    from engagent import localai
+    monkeypatch.setattr(localai, "opencode_default", lambda *a, **k: None)
     s = assistant.settings()
     assert s["url"] == "http://localhost:1234/v1/chat/completions"
     assert s["model"] == "qwen/qwen3.6-35b-a3b" and s["key"] is None

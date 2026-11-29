@@ -1,0 +1,45 @@
+# Handoff - EngineeringAgent (keep current; read this first in a new chat or with another AI)
+
+Updated: 2026-11-29. Branch with all work: `claude/wonderful-cerf-u9mbnt` (public repository).
+
+## What this is
+Plain English -> CAD (build123d), 3D-print check, FEA (Gmsh + CalculiX), hand checks and a PDF report. Any
+AI can drive it through `./ea` (Windows: `.\ea.cmd`). Rules: `CLAUDE.md` / `AGENTS.md`; beginner guide
+`docs/USER-GUIDE.md`; local AI guide `docs/LOCAL-AI-OPENCODE.md`.
+
+## Ways in (all working)
+- Claude Code in this folder (best).
+- A GitHub issue (no install): the bot runs rules first, then a free model. It handles drawings (PDF/PNG),
+  STEP files stored in the repository, and public share links.
+- Any chatbot plus `docs/CHATBOT-PROMPT.md`, then paste the reply into an issue or `ea request`.
+- OpenCode or `ea ask` with the owner's own Qwen 3.6 (below).
+
+## Owner's hardware and local AI (no secrets here; keys stay in files on the machines)
+| | PC "hpomen" | Laptop |
+|---|---|---|
+| Hardware | HP OMEN 30L, Ryzen 5 5600X, RTX 3080 10 GB, 64 GB RAM, Windows 11 | MSI GF75, i5-10300H, GTX 1650 Ti 4 GB, 32 GB RAM, Windows 11 |
+| Model | Qwen3.6-35B-A3B UD-Q4_K_XL in llama.cpp `llama-server`, port 8080, API key (file), ctx 65536, ~53 tok/s | same model (Q4_K_M) in LM Studio 0.4.29, port 1234, ctx 8192 (raise to 32768 for agent use), ~18 tok/s |
+| Switch | Desktop shortcuts Qwen ON / OFF; auto-unloads when a game starts; needs ~8.7 GB free VRAM | LM Studio Developer tab > server on |
+| OpenCode | 1.19.6 (v1 config format), global config in `~/.config/opencode/`, Tavily web search MCP | 1.19.6; providers `pc` (hpomen.local:8080, key file) default + `lmstudio` spare |
+
+How EngineeringAgent uses it: `.\ea.cmd opencode` in the EngineeringAgent folder reuses those OpenCode
+settings unchanged and adds only the agent instructions (`opencode.json`, git-ignored). It falls back to LM
+Studio when the PC's Qwen is off. `ea ask` / START-HERE need no settings: they find the same default.
+The VRAM budget matters: Qwen uses ~8.7 GB of the 3080's 10 GB, so any other local GPU model (for example
+a local text-to-3D model) has to run while Qwen is off.
+
+## State (2026-11-29)
+- 34 benchmark cases (structures, thermal, 3D print, large-format printed tooling). Rules plus Gemini:
+  28/29 bot-style. Chat stand-in: 29/29 and 5/5. Toolkit check: all pass. Tests: 165 passed.
+- Scheduled check-ins (8 pm / 6 am) are paused at the owner's request; the subscription ends Dec 1.
+
+## Open items
+1. Owner tests: OpenCode + Qwen on the PC and laptop (`.\ea.cmd opencode`), a file dragged into an issue,
+   and a free claude.ai chat with the prompt sheet.
+2. Proposals waiting for approval: mesh import (STL/OBJ/GLB) as a base for printed parts, then Thingiverse
+   search-first, then concept meshes (Meshy API or a local text-to-3D model). See the last thread's summary.
+3. Composites stage (later; ask the owner for current work first).
+
+## Next steps for an AI picking this up
+Run `./ea doctor` (setup: `bash scripts/setup.sh`). Then run `./ea bench --only <case>` for anything you
+change, and `.venv/bin/python -m pytest -q` before every commit. Log nightly work in `benchmarks/NIGHTLY.md`.
