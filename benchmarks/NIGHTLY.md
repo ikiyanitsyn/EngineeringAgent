@@ -39,8 +39,12 @@ Found and fixed:
 - Before: 26 / 34 by rules, all PASS (0.0-1.7 % off); 8 cases need a model.
 - After: 31 / 38 by rules (adds torsion 011 and the 4 new cases), all PASS; new cases 4 / 4 (thin pipe and
   tube torsion 0.0 % off, clamp seat 22 mm, flange 150 / 50 / 8 x 11 mm). Tests 165 -> 191.
-- The 7 model cases (cable clip, comb, knob, 4 LFAM) were not re-run: no model is reachable here; the rules
-  and sheet changes do not touch them (Gemini 4 / 4 LFAM and 28 / 29 overall stand from 11-28).
+- Full rules re-run after all fixes: 31 / 38 PASS, no regressions (the 7 errors are the model cases: no model
+  is reachable from this session).
+- Gemini (GitHub Actions, free) on the 7 model cases: 5 / 7. 019 knob 29.9 vs 30 mm (its grip detail, seen
+  before - model variation); 030 tool panel 57 % too stiff: Gemini held the beam's whole end face along X,
+  which clamps the end. Sheet now warns; Gemini re-run on 030: **PASS** (6.805 mm, 0.9 %). So 37 / 38 overall,
+  the miss a 0.1 mm knob size.
 
 ## 2026-11-18 -> 19 (owner said yes at 8 pm PT)
 

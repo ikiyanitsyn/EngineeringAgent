@@ -30,7 +30,8 @@ a local text-to-3D model) has to run while Qwen is off.
 
 ## State (2026-11-29)
 - 38 benchmark cases (structures, thermal, 3D print, large-format printed tooling). Rules alone answer 31,
-  all PASS; the other 7 need a model (Gemini 28/29 bot-style on 11-28). Tests: 191 passed.
+  all PASS; the other 7 need a model (Gemini 11-29: 6 of 7 after a sheet fix - only the knob's
+  29.9 vs 30 mm missed). Tests: 191 passed.
 - 11-29 fixes: printed parts keep every size; torsion rule and check; open-ended pipe check; off-tip loads go
   to the model; 'pushing up', fins, plate corner loads, feet (see benchmarks/NIGHTLY.md).
 - Scheduled check-ins (8 pm / 6 am) are paused at the owner's request; the subscription ends Dec 1.
