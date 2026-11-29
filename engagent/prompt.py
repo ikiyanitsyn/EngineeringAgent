@@ -144,7 +144,8 @@ Request: "aluminium rod 250 x 20 x 20 mm, held rigidly at both ends, cooled even
  rigid-body motions - 3 moves and 3 turns - or the result is meaningless. For -a modal, hold faces
  (--slide FACE AXIS, symmetry planes), not single points, in the direction the part bends: a point hold
  adds a false low "mode" that changes with the mesh. A beam on two supports: model half of it, with
- --slide xmax x on the mid-span face.)
+ --slide xmax x on the mid-span face. Never --slide a beam's END face in x (along the beam): that
+ stops the end rotating - it clamps it, 2-3x too stiff. Stop sliding along the beam with ONE point instead.)
 Large-format prints (petg_gf30_lfam, 30 % glass PETG pellets): E = 7414 MPa along the bead (X), 2492 MPa
 through the layers (Z) and across beads; strength 73.3 / 26.3 MPa. Use these in --check / --bound. Model the part AS PRINTED: build plate = XY, layers stacked along +Z, beads along X (a part
 printed standing up stands along Z). The material directions follow X, Y, Z automatically.
