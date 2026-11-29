@@ -857,7 +857,7 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
         if _mats.get(_mo).orthotropic and analysis_intent(user_text):
             return None                                  # orthotropic (e.g. a large-format print): not a rules case
     if analysis_intent(user_text):
-        wall = _wall_convection(t) or _heated_plate(t) or _plate_hole_tension(t) or _pin_fin(t) or _free_expansion(t) or _pressurised_tube(t)
+        wall = _wall_convection(t) or _heated_plate(t) or _plate_hole_tension(t) or _pin_fin(t) or _free_expansion(t) or _pressurised_tube(t) or _torsion(t)
         if wall:
             return wall
     if analysis_intent(user_text) and re.findall(PRESSURE_RX, t) and re.search(
@@ -988,6 +988,59 @@ def _frequency(t: str, form: dict) -> dict | None:
                 + ("the end is held fully" if kind == "fixed_fixed" else "the end face is held vertically only, "
                    "free to rotate") + ". First bending mode checked against Euler-Bernoulli beam theory._")
     return {"action": "raw", "request": req, "plan": plan}
+
+
+TORQUE_RX = NUM + r"\s*(k?n\s*[*·.]?\s*m|k?nm|newton[- ]?met(?:er|re)s?|kilonewton[- ]?met(?:er|re)s?)(?![a-z])"
+
+
+def _torsion(t: str) -> dict | None:
+    """A round shaft held at one end and twisted at the other (Shigley Eq. 3-37, 4-5)."""
+    if not re.search(r"\b(torque|twist\w*|torsion\w*|turn(?:ed|ing)? by)\b", t):
+        return None
+    if not re.search(r"\b(shaft|rod|bar|axle|tube|pipe|spindle)\b", t):
+        return None
+    if not re.search(r"\b(clamped|fixed|held|welded|bolted|built[- ]in|locked|secured)\b[^.;]{0,25}\b(one end|an end|the end|the base)\b"
+                     r"|\b(one end|an end)\b[^.;]{0,25}\b(clamped|fixed|held|welded|built[- ]in|locked)\b", t):
+        return None
+    torques = re.findall(TORQUE_RX, t)
+    rest = re.sub(TORQUE_RX, " ", t)
+    if len(torques) != 1 or re.findall(FORCE_RX, rest) or re.findall(PRESSURE_RX, rest):
+        return None
+    mat = material_from_words(t)
+    L = re.search(NUM + LEN_UNIT + r"\s*long\b", t) or re.search(r"\blength\s*(?:of|=|:|is)?\s*" + NUM + LEN_UNIT, t)
+    D = (re.search(NUM + LEN_UNIT + r"\s*(?:outside |outer |o\.?d\.?\s*)?(?:diameter|dia\b|od\b|o\.d\.)", t)
+         or re.search(r"\b(?:diameter|dia|od|o\.d\.)\s*(?:of|=|:|is)?\s*" + NUM + LEN_UNIT, t))
+    if not (mat and L and D):
+        return None
+    Lv, Dv = _mm(float(L.group(1)), L.group(2)), _mm(float(D.group(1)), D.group(2))
+    hollow = re.search(HOLLOW_RX, t) or re.search(r"\b(tube|pipe|bore)\b", t)
+    d_in = 0.0
+    if hollow:
+        w = re.search(NUM + LEN_UNIT + r"\s*(?:thick\s*)?wall", t) or re.search(r"\bwall\s*(?:thickness\s*)?(?:of|=|:|is)?\s*" + NUM + LEN_UNIT, t)
+        b = re.search(NUM + LEN_UNIT + r"\s*(?:bore|inside diameter|inner diameter|i\.?d\.?)\b", t) or \
+            re.search(r"\b(?:bore|inside diameter|inner diameter|id)\s*(?:of|=|:|is)?\s*" + NUM + LEN_UNIT, t)
+        if w:
+            d_in = Dv - 2 * _mm(float(w.group(1)), w.group(2))
+        elif b:
+            d_in = _mm(float(b.group(1)), b.group(2))
+        else:
+            return None
+        if not 0 < d_in < Dv:
+            return None
+    mag, unit = torques[0]
+    T = float(mag) * (1000.0 if unit.startswith("k") else 1.0)          # N*m
+    from . import materials
+    m = materials.get(mat, "metric")
+    E, nu = m.get("E"), m.get("nu") or 0.3
+    shape = (f"section=tube width={Dv:g} height={Dv:g} wall={(Dv - d_in) / 2:g}" if d_in else
+             f"section=round width={Dv:g} height={Dv:g}")
+    din = f" d_inner={d_in:g}" if d_in else ""
+    req = (f'ea make beam length={Lv:g} {shape} --name "{"tube" if d_in else "shaft"}"\n'
+           f'ea analyze last -m {mat} --fix xmin --moment xmax {T:g},0,0 '
+           f'--check "torsion.round_shaft T={T:g} L={Lv:g} D={Dv:g}{din} E={E:g}MPa nu={nu:g} -> twist"')
+    return {"action": "raw", "request": req, "derived": [T, Lv, Dv] + ([d_in, (Dv - d_in) / 2] if d_in else []),
+            "plan": f"_{'Tube' if d_in else 'Shaft'} along X, clamped at x = 0, {T:g} N m about its axis at the far "
+                    f"end; the twist is checked against T L / (G J) (Shigley)._"}
 
 
 def _column(t: str, form: dict) -> dict | None:

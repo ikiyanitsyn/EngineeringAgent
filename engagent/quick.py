@@ -487,7 +487,7 @@ def link_check(spec: str, job: dict, system: str | None = None) -> dict:
                    "calc": name, "inputs": inputs}
     outs = res.outputs
     if out_name is None:
-        for cand in ("deflection", "f1", "P_cr", "heat_flow", "T_surface", "T_at_x", "T_tip", "elongation",
+        for cand in ("deflection", "twist_displacement", "f1", "P_cr", "heat_flow", "T_surface", "T_at_x", "T_tip", "elongation",
                      "growth", "stress", "von_mises_inner", "peak_stress", "von_mises"):
             if cand in outs:
                 out_name = cand
@@ -500,6 +500,8 @@ def link_check(spec: str, job: dict, system: str | None = None) -> dict:
                   else ("T_tip", "T_surface", "T_at_x") if "temperature" in metric else
                   ("f1",) if "frequency" in metric else ("heat_flow",))
         out_name = next((c for c in prefer if c in outs), out_name)
+    if out_name == "twist" and metric is None and "twist_displacement" in outs:
+        out_name = "twist_displacement"            # an angle has no FEA metric: compare the surface displacement
     if out_name not in outs:                       # "stress" -> the one output that contains it
         near = [o for o in outs if out_name and out_name.lower() in o.lower()]
         if metric and "mises" in metric:
@@ -516,6 +518,8 @@ def link_check(spec: str, job: dict, system: str | None = None) -> dict:
         if out_name == "deflection" and any(l.get("type") == "pressure" for l in job["loads"]):
             metric = "max_displacement"         # a spread load: the textbook gives the peak (tip / centre), not
                                                 # the average over the loaded face (a plate's is ~1/3 to 1/2 of it)
+        elif out_name == "twist_displacement":
+            metric = "max_displacement"         # the outer surface at the twisted end moves r * phi
         elif out_name in ("deflection", "elongation", "growth") and load_sets:
             metric = f"probe.{load_sets[0]}.displacement"
         elif out_name == "f1":

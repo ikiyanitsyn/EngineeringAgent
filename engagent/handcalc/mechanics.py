@@ -19,8 +19,10 @@ def axial_bar(P, L, A, E):
 @calc("torsion.round_shaft", "Torsion of a solid or hollow round shaft",
       {"T": "moment", "L": "length", "D": "length", "d_inner": "length", "G": "pressure",
        "E": "pressure", "nu": "ratio"},
-      {"shear_stress": "pressure", "twist": "angle", "J": "inertia", "von_mises": "pressure"},
-      ["tau = T r / J", "phi = T L / (G J)", "J = pi (D^4 - d^4) / 32", "sigma_vm = sqrt(3) tau"],
+      {"shear_stress": "pressure", "twist": "angle", "twist_displacement": "length", "J": "inertia",
+       "von_mises": "pressure"},
+      ["tau = T r / J", "phi = T L / (G J)", "u = r phi (surface displacement at the free end)",
+       "J = pi (D^4 - d^4) / 32", "sigma_vm = sqrt(3) tau"],
       "Shigley's Mechanical Engineering Design, 10th ed., Eq. 3-37 and 4-5")
 def torsion_round(T, L, D, d_inner=0.0, G=None, E=None, nu=None):
     if G is None:
@@ -29,7 +31,8 @@ def torsion_round(T, L, D, d_inner=0.0, G=None, E=None, nu=None):
         G = E / (2 * (1 + nu))
     J = math.pi * (D**4 - d_inner**4) / 32
     tau = T * D / 2 / J
-    return {"shear_stress": tau, "twist": math.degrees(T * L / (G * J)), "J": J,
+    phi = T * L / (G * J)
+    return {"shear_stress": tau, "twist": math.degrees(phi), "twist_displacement": D / 2 * phi, "J": J,
             "von_mises": math.sqrt(3) * tau}
 
 

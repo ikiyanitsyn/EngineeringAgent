@@ -452,3 +452,21 @@ def test_unused_lengths():
     assert unused_lengths(" box 100 x 70 x 40 mm, 2.4 mm walls ", {"length": 100, "width": 70, "height": 40,
                                                                   "wall": 2.4}) == []
     assert unused_lengths(" clamp for a 1 inch pipe ", {}) == [pytest.approx(25.4)]
+
+
+@pytest.mark.parametrize("text, want", [
+    ("Steel shaft, 20 mm diameter and 200 mm long, clamped at one end. 100 N m of torque is applied at the other "
+     "end. How much does it twist?", ["section=round width=20", "--moment xmax 100,0,0", "T=100 L=200 D=20 "]),
+    ("A steel tube 40 mm OD with a 3 mm wall, 500 mm long, welded at one end, 0.5 kN m torque at the other. "
+     "How much does it twist?", ["section=tube width=40 height=40 wall=3", "--moment xmax 500,0,0", "d_inner=34"]),
+])
+def test_torsion_rule(text, want):
+    f = form_from_words(text)
+    assert f and f["action"] == "raw"
+    for w in want:
+        assert w in f["request"], (w, f["request"])
+
+
+def test_torsion_needs_a_held_end():
+    assert form_from_words("A steel shaft 20 mm diameter, 200 mm long, 100 N m torque, on two bearings. "
+                           "Stress?") is None

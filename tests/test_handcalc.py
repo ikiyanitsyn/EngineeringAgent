@@ -87,3 +87,9 @@ def test_errors_are_helpful():
     with pytest.raises(ValueError, match="unknown input"):
         H.run("axial.bar", {"P": 1, "L": 1, "A": 1, "E": 1, "bogus": 2}, "metric")
     assert len(H.catalog()) >= 40
+
+
+def test_torsion_surface_displacement():
+    from engagent import handcalc
+    r = handcalc.run("torsion.round_shaft", {"T": 100, "L": 200, "D": 20, "E": 210000, "nu": 0.3}, "metric")
+    assert r.value("twist_displacement") == pytest.approx(0.157639, rel=1e-4)    # benchmark 011
