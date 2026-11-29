@@ -258,11 +258,15 @@ def unused_lengths(t: str, params: dict) -> list[float]:
 
 
 def _direction(t: str) -> str | None:
-    if re.search(r"\b(hang|hangs|hanging|weight|down|downward|downwards|sits?|resting|pushing|pushes|presses|"
-                 r"standing|stands|load(?:ed)? on top|on top|on its top|along its top|drops?|droops?|sags?)\b", t):
+    up = re.search(r"\b(up|upward|upwards|lifts?|lifting|pull(?:s|ing)? up|push(?:es|ing)? up)\b", t)
+    down = re.search(r"\b(hang|hangs|hanging|weight|down|downward|downwards|sits?|resting|drops?|droops?|sags?)\b", t)
+    if up and down:
+        return None                                      # both said: ask rather than guess
+    if up:
+        return "+z"                                      # "pushing up" is up, not a push down
+    if down or re.search(r"\b(pushing|pushes|presses|standing|stands|load(?:ed)? on top|on top|on its top|"
+                         r"along its top)\b", t):
         return "-z"
-    if re.search(r"\b(up|upward|upwards|lifts?)\b", t):
-        return "+z"
     return None
 
 
@@ -771,6 +775,10 @@ def _thermal(t: str, tmpl: str, form: dict) -> dict | None:
     if len(temps) != 2 or not h:
         return None
     if not re.search(r"\b(end|ends)\b", t) or not re.search(r"\b(air|fluid|water|convect|cooled|ambient)\b", t):
+        return None
+    # only the far END is cooled here; "the rest", its sides, all round -> a fin: the model sets it up
+    if not re.search(r"\b(other|far|free|opposite|second) end\b", t) or \
+            re.search(r"\b(the rest|rest of|sides?|all round|all over|surface|surround\w*|along its length)\b", t):
         return None
     # the first temperature is the held end, the second the air (as people say it)
     held = re.search(r"(held|kept|fixed|maintained|is|at)\s+(?:at\s+)?" + TEMP_RX, t)

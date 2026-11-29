@@ -494,3 +494,13 @@ def test_thick_cylinder_open_ends():
 ])
 def test_a_load_along_the_span_is_never_put_at_the_tip(text):
     assert form_from_words(text) is None       # was: the load moved to the free end (a wrong answer, silently)
+
+
+def test_pushing_up_is_up():
+    f = form_from_words("A steel bar 200 x 20 x 10 mm fixed at one end, 500 N at the free end pushing up. Deflection?")
+    assert f["loads"][0]["direction"] == "+z"           # was -z: 'pushing' read as a push down
+
+
+def test_a_bar_cooled_all_along_is_not_an_end_cooled_bar():
+    assert form_from_words("Aluminium bar 200 x 20 x 20 mm, one end held at 100 C, the rest in air at 20 C with "
+                           "h = 10 W/m2K. Tip temperature?") is None    # was: air on the far end face only
