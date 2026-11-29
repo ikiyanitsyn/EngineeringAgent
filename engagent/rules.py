@@ -20,7 +20,7 @@ LEN_UNIT = r"\s*(mm|cm|millimet(?:er|re)s?|centimet(?:er|re)s?|met(?:er|re)s?|m|
 TEMPLATE_WORDS = [  # order matters: more specific first
     ("phone_stand", r"phone stand|tablet stand|phone holder"),
     ("wall_hook", r"\bhook\b"),
-    ("pipe_clamp", r"pipe clamp|pipe clip|tube clamp|saddle clamp"),
+    ("pipe_clamp", r"pipe clamp|pipe clip|tube clamp|saddle clamp|pipe holder|tube holder|\bclamp\b"),
     ("lid", r"\blid\b"),
     ("enclosure", r"\b(enclosure|box|case|housing)\b"),
     ("l_bracket", r"l[- ]?bracket|angle bracket|\bbracket\b"),
@@ -113,7 +113,8 @@ def dimensions(t: str, tmpl: str) -> dict:
         if af and re.search(r"\bhex", t):
             out["hex_af"] = _mm(float(af.group(1)), af.group(2))
         metric = re.search(r"\b(?:for )?(?:an? )?m(\d+)\b", t) if re.search(r"\bhex", t) else \
-            re.search(r"\bfor (?:an? )?m(\d+)\b", t)
+            (re.search(r"\bfor (?:an? )?m(\d+)\b", t)
+             or re.search(r"\bm(\d+)\s*(?:standoffs?|stand-offs?|spacers?|washers?|bushings?)\b", t))
         bore = (re.search(NUM + LEN_UNIT + r"\s*(?:inner|inside|i\.?d\.?|id|hole|bore)\b", t)
                 or re.search(r"\b(?:id|i\.d\.|inner diameter|inside diameter|hole|bore)\s*(?:of|=|:)?\s*" + NUM + LEN_UNIT, t))
         if bore:
@@ -155,10 +156,105 @@ def dimensions(t: str, tmpl: str) -> dict:
             out["hole_diameter"] = clearance(int(metric.group(1))) if metric else _mm(float(hole.group(1)), hole.group(2))
             if re.search(r"\b(?:a|one)\s+(?:\d+(?:\.\d+)?\s*mm\s+)?holes?\b.*\beach leg\b", t):
                 out["holes_per_leg"] = 1
+    if tmpl == "pipe_clamp":                              # "for a 22 mm pipe", "1 inch tube", "pipe 32 mm OD"
+        pipe = (re.search(NUM + LEN_UNIT + r"\s*(?:o\.?d\.?\s*|outside diameter\s*|diameter\s*|dia\.?\s*)?"
+                          r"(?:pipes?|tubes?|tubing|conduits?|rods?|hoses?|bars?|dowels?|poles?)\b", t)
+                or re.search(r"\b(?:pipes?|tubes?|tubing|conduits?|rods?|hoses?|poles?)\s*(?:of|with|is)?\s*(?:an?\s*)?"
+                             r"(?:o\.?d\.?|diameter)?\s*(?:of|=|:)?\s*" + NUM + LEN_UNIT, t))
+        if pipe:
+            out["pipe_d"] = _mm(float(pipe.group(1)), pipe.group(2))
+        metric = re.search(r"\bm(\d+)\s*(?:screws?|bolts?|holes?)\b", t)
+        if metric:
+            out["hole"] = clearance(int(metric.group(1)))
+        for k in ("length", "height"):
+            out.pop(k, None)
+    if tmpl == "phone_stand":
+        dev = re.search(r"\b(?:phone|tablet|ipad|device|kindle|e-?reader)s?\b[^.;\n]{0,40}?" + NUM + LEN_UNIT + r"\s*thick", t) \
+            or re.search(NUM + LEN_UNIT + r"\s*(?:thick\s*)?(?:phone|tablet|ipad|device)", t)
+        if dev:                                           # the device's thickness sets the slot, not the walls
+            v = _mm(float(dev.group(1)), dev.group(2))
+            out["slot_width"] = round(v + 3.0, 1)        # room for a case
+            out["_used"] = [v]
+            if out.get("thickness") == v:
+                out.pop("thickness")
+        ang = re.search(NUM + r"\s*(?:°|deg\b|degrees?\b)", t)
+        if ang:
+            out["angle_deg"] = float(ang.group(1))
+        lip = re.search(NUM + LEN_UNIT + r"\s*(?:high\s*|tall\s*)?lip\b", t)
+        if lip:
+            out["lip_height"] = _mm(float(lip.group(1)), lip.group(2))
+        for k in ("length", "height"):
+            out.pop(k, None)
+    if tmpl == "wall_hook":
+        arm = re.search(NUM + LEN_UNIT + r"\s*(?:long\s*)?arm\b", t) or re.search(r"\barm\s*(?:of|length|is|=)?\s*" + NUM + LEN_UNIT, t)
+        if arm:
+            out["arm_length"] = _mm(float(arm.group(1)), arm.group(2))
+        lip = re.search(NUM + LEN_UNIT + r"\s*(?:high\s*|tall\s*)?lip\b", t)
+        if lip:
+            out["lip_height"] = _mm(float(lip.group(1)), lip.group(2))
+        metric = re.search(r"\bm(\d+)\s*(?:screws?|bolts?|holes?)\b", t)
+        if metric:
+            out["hole"] = clearance(int(metric.group(1)))
+        if "height" in out:
+            out["plate_height"] = out.pop("height")
+        out.pop("length", None)
+    if tmpl == "lid" and not triple:                      # "lid for a 120 x 80 box"
+        two = re.search(NUM + LEN_UNIT + r"\s*[x×*]\s*" + NUM + LEN_UNIT + r"(?!\s*[x×*])", t)
+        if two:
+            g = two.groups()
+            unit = g[3] or g[1]
+            out["length"], out["width"] = _mm(float(g[0]), g[1] or unit), _mm(float(g[2]), g[3] or unit)
+    if tmpl == "flange":
+        od = (re.search(NUM + LEN_UNIT + r"\s*(?:o\.?d\.?|outer diameter|outside diameter|diameter|dia\.?)(?![a-z])", t)
+              or re.search(r"\b(?:od|o\.d\.|outer diameter|outside diameter)\s*(?:of|=|:)?\s*" + NUM + LEN_UNIT, t))
+        if od:
+            out["outer_diameter"] = _mm(float(od.group(1)), od.group(2))
+        bore = re.search(NUM + LEN_UNIT + r"\s*(?:centre |center |central )?(?:bore|i\.?d\.?|hole in the (?:middle|centre|center))\b", t) \
+            or re.search(r"\b(?:bore|id|i\.d\.)\s*(?:of|=|:)?\s*" + NUM + LEN_UNIT, t)
+        if bore:
+            out["bore"] = _mm(float(bore.group(1)), bore.group(2))
+        pcd = re.search(NUM + LEN_UNIT + r"\s*(?:bolt |hole |pitch )?(?:circle|pcd|bcd)\b", t) \
+            or re.search(r"\b(?:pcd|bcd|bolt circle|pitch circle)\s*(?:of|=|:)?\s*" + NUM + LEN_UNIT, t)
+        if pcd:
+            out["bolt_circle"] = _mm(float(pcd.group(1)), pcd.group(2))
+        words = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "eight": 8, "ten": 10, "twelve": 12}
+        cnt = re.search(r"\b(\d+|two|three|four|five|six|eight|ten|twelve)\s*(?:x\s*)?(?:m\d+\s*)?(?:bolt\s*|screw\s*)?"
+                        r"(?:holes?|bolts?|screws?)\b", t) or re.search(r"\b(\d+)\s*x\s*m\d+\b", t)
+        if cnt:
+            out["bolt_count"] = int(words.get(cnt.group(1), cnt.group(1)))
+        metric = re.search(r"\bm(\d+)\b", t)
+        hole = re.search(NUM + LEN_UNIT + r"\s*(?:bolt |screw |mounting )?holes?\b", t)
+        if metric:
+            out["bolt_hole"] = clearance(int(metric.group(1)))
+        elif hole:
+            out["bolt_hole"] = _mm(float(hole.group(1)), hole.group(2))
+        for k in ("length", "width", "height"):
+            out.pop(k, None)
     m = re.search(NUM + LEN_UNIT + r"\s*(?:thick\s+)?walls?\b", t) or re.search(r"\bwalls?\s*(?:of|=)?\s*" + NUM + LEN_UNIT, t)
     if m and tmpl in ("enclosure", "lid"):
         out["wall"] = _mm(float(m.group(1)), m.group(2))
     return out
+
+
+_SEQ_RX = NUM + LEN_UNIT + r"(?:\s*[x×*]\s*" + NUM + LEN_UNIT + r")+"
+
+
+def unused_lengths(t: str, params: dict) -> list[float]:
+    """Lengths the user wrote (in mm) that no parameter took: such a request is not a sure rules case - a
+    part that silently ignores '22 mm pipe' or '40 mm arm' is worse than handing it to the model."""
+    vals = [float(v) for k, v in params.items() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+    vals += [float(v) for v in params.get("_used", [])]
+    found: list[float] = []
+    rest = t
+    for m in re.finditer(_SEQ_RX, t):                    # "100 x 70 x 40 mm": every number, unit from the end
+        nums = re.findall(NUM + LEN_UNIT, m.group(0))
+        unit = next((u for _, u in reversed(nums) if u), None)
+        found += [_mm(float(n), u or unit) for n, u in nums]
+        rest = rest.replace(m.group(0), " ")
+    for m in re.finditer(r"(?<![\w.])" + NUM + r"\s*(mm|cm|millimet(?:er|re)s?|centimet(?:er|re)s?|in|inch|inches|\")"
+                         r"(?![a-z])", rest):
+        found.append(_mm(float(m.group(1)), m.group(2)))
+    return [v for v in found if not any(abs(v - p) < 1e-6 * max(1.0, p) for p in vals)]
 
 
 def _direction(t: str) -> str | None:
@@ -796,6 +892,9 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
             return tube
         return None                                      # a tube we cannot set up surely: the model does it
     if not wants_fea:
+        if unused_lengths(t, form["params"]):
+            return None                                  # a size the rules could not place: the model reads it
+        form["params"].pop("_used", None)
         form["action"] = "make"
         pm = next((m for m in PRINT_MATERIALS if re.search(rf"\b{m}\b", t)), None)
         if pm or re.search(PRINT_WORDS, t):
@@ -803,6 +902,7 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
         return form
     if not material_from_words(user_text):
         return None                                    # the model (or the code) will ask
+    form["params"].pop("_used", None)
     form.update(action="analyze", material_words="")
     if tmpl == "beam":
         special = _restrained_heating(t, form) or _column(t, form) or _frequency(t, form)

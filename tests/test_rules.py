@@ -2,7 +2,7 @@
 import pytest
 
 from engagent import assistant, structured
-from engagent.rules import form_from_words
+from engagent.rules import form_from_words, unused_lengths
 
 BEAM = ("Mild steel bar 200 x 10 x 20 mm, bolted to a wall at one end, with a 50 kg weight hanging from the free "
         "end. How much does it bend?")
@@ -417,3 +417,38 @@ def test_i_beams_use_the_i_section_and_orthotropic_prints_go_to_the_model():
     assert form_from_words("A steel channel 1 m long clamped at one end, 2 kN at the free end. Deflection?") is None
     assert form_from_words("A fixture arm in 30 % glass-filled PETG printed large-format, 300 mm long 40 x 20 mm, "
                            "clamped at one end, 200 N down at the free end. Tip deflection?") is None
+
+
+# --- printed parts: every size the user gives must reach the part (2026-11-29) ---------------------------
+@pytest.mark.parametrize("text, tmpl, want", [
+    ("Printable pipe clamp for a 22 mm pipe in PETG", "pipe_clamp", {"pipe_d": 22.0}),
+    ("3D print a clamp for 1 inch tube", "pipe_clamp", {"pipe_d": 25.4}),
+    ("pipe clamp for 32mm conduit, 5 mm thick, M5 screws", "pipe_clamp", {"pipe_d": 32.0, "thickness": 5.0, "hole": 5.5}),
+    ("Phone stand for a phone 9 mm thick, 75 mm wide, PLA", "phone_stand", {"slot_width": 12.0, "width": 75.0}),
+    ("tablet stand 180 mm wide at 60 degrees", "phone_stand", {"width": 180.0, "angle_deg": 60.0}),
+    ("wall hook 25 mm wide with a 40 mm arm, PETG", "wall_hook", {"width": 25.0, "arm_length": 40.0}),
+    ("lid for a 120 x 80 box, 2 mm thick", "lid", {"length": 120.0, "width": 80.0, "thickness": 2.0}),
+    ("M4 standoff 15 mm tall", "standoff", {"height": 15.0, "hole": 4.5}),
+    ("flange 150 mm OD, 50 mm bore, 8 holes M10 on a 120 mm circle, 15 mm thick", "flange",
+     {"outer_diameter": 150.0, "bore": 50.0, "bolt_circle": 120.0, "bolt_count": 8, "bolt_hole": 11.0, "thickness": 15.0}),
+])
+def test_printed_part_sizes_are_read(text, tmpl, want):
+    f = form_from_words(text)
+    assert f and f["template"] == tmpl and f["action"] == "make"
+    for k, v in want.items():
+        assert f["params"][k] == pytest.approx(v), (k, f["params"])
+    assert "_used" not in f["params"]
+
+
+@pytest.mark.parametrize("text", [
+    "enclosure 100 x 60 x 30 mm, boss holes 2.5 mm",       # boss hole size: no rule places it
+    "plate 100 x 50 x 4 mm with holes 12 mm from the edge",  # edge distance
+])
+def test_a_size_the_rules_cannot_place_goes_to_the_model(text):
+    assert form_from_words(text) is None
+
+
+def test_unused_lengths():
+    assert unused_lengths(" box 100 x 70 x 40 mm, 2.4 mm walls ", {"length": 100, "width": 70, "height": 40,
+                                                                  "wall": 2.4}) == []
+    assert unused_lengths(" clamp for a 1 inch pipe ", {}) == [pytest.approx(25.4)]
