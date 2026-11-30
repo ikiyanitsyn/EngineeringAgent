@@ -26,6 +26,8 @@ Found on the way: in a job file 'temperature_change' is the FINAL temperature (a
   words - 'A plate 100 x 50 x 5 mm with 100 N on top' had been read as PLA ('pla' in 'plate'), 'absolute' as ABS;
   '316L' was 304; 'Invar 42' / 'steel P20' counted twice. Spring-in checked against Kappel's thesis.
 - Spring-in in plain English -> the validated curved-laminate FEA; benchmark 043 PASS (0.947 deg, 0.0 %).
+- Gemini re-run of the 7 model cases (11-30 morning PT): no result - Gemini answered HTTP 503 (overloaded) on
+  010 / 018 and the retries used the free daily quota; nothing to judge. Re-run after midnight PT.
 - Full rules regression after everything: 35 / 42 PASS - every rules case (incl. 040-042); the 7 errors are the
   model cases (no model reachable here).
 
