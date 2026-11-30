@@ -32,7 +32,7 @@ a local text-to-3D model) has to run while Qwen is off.
 - 38 benchmark cases (structures, thermal, 3D print, large-format printed tooling). Rules alone answer 31,
   all PASS; the other 7 need a model (Gemini 11-29: 6 of 7 after a sheet fix - only the knob's
   29.9 vs 30 mm missed). 39 cases after 11-30 (039 scan ornament); rules 32 / 32 PASS. Tests: 205.
-- 12-01 regression: 42 cases, rules 35 / 35 PASS (tooling 040-042 included). Tests: 220.
+- 12-01 regression: 42 cases, rules 35 / 35 PASS (tooling 040-042 included); 043 spring-in added (PASS). Tests: 221.
 - 11-29 fixes: printed parts keep every size; torsion rule and check; open-ended pipe check; off-tip loads go
   to the model; 'pushing up', fins, plate corner loads, feet (see benchmarks/NIGHTLY.md).
 - 11-30: mesh parts built (owner approved): `ea make <file.stl|thing:ID|concept:"words"|image:pic>` with
@@ -52,7 +52,7 @@ a local text-to-3D model) has to run while Qwen is off.
 2. Mesh route: verify Thingiverse against the live API with the owner's token (field names unverified: the
    developer pages refuse automated reads) and Meshy with a real key; optional "3D mode" in the owner's
    Qwen launcher to run Hunyuan3D-2 locally (`docs/LOCAL-AI-OPENCODE.md` section 11).
-3. Composites / tooling: next - spring-in benchmark (Radford, Kappel thesis worked numbers), Invar weld /
+3. Composites / tooling: next - Invar weld /
    thermal-cycling guidance (no open data found), laminate CTE into tool.compensation automatically.
 
 ## Next steps for an AI picking this up

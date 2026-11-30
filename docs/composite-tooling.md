@@ -68,6 +68,10 @@ CompositesWorld 2025; Tepex dynalite processing guide.
 - **Two bonded materials heated** (bimetal strip, an Invar face on an aluminium back): benchmark 040, 1.0 %
   from Timoshenko. The rule builds two tied parts held at three points so they can expand freely.
 - **Tool face under autoclave pressure:** benchmark 042 (Roark clamped plate), 2.3 %.
+- **Spring-in of a curved laminate** (an L-section corner): ask e.g. *"spring-in of a 90 degree CF/PEEK
+  L-section, quasi-isotropic, 10 mm inner radius, cooled from 310 C to 20 C"* - the rule builds the curved-laminate
+  FEA (fibre directions follow the bend) with Radford's check: benchmark 043, 0.947 deg, 0.0 %. Thermal part only;
+  cure / crystallisation shrinkage adds to it (`composite.spring_in shrinkage_thickness=`).
 - **Heat-up lag** (`tool.lumped_ramp`): transient FEA of a 10 mm aluminium plate, h 65 W/m2K, air ramp 2 C/min:
   core 53.8 C at 20 min = the formula's 53.8 C (lag 6.2 K).
 - **Stamp-forming window** (`stamp.transfer_window`): transient FEA of a 2 mm CF/PEEK blank with convection and
