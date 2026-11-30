@@ -539,3 +539,14 @@ def test_round_rod_cantilever(text, d, L):
     assert f["section"] == "round" and f["params"] == pytest.approx({"width": d, "height": d, "length": L})
     req, q = structured.build_request(f, text)
     assert q is None and "section=round" in req          # was dropped: a square bar was built and checked
+
+
+def test_thingiverse_search_words():
+    assert form_from_words("find me a cable clip for 6 mm cables on Thingiverse")["request"] == \
+        'ea find "cable clip for 6 mm cables"'
+    assert form_from_words("Search Thingiverse for a raspberry pi 4 case.")["request"] == 'ea find "raspberry pi 4 case"'
+    from engagent.request import run_request
+    import os
+    os.environ.pop("THINGIVERSE_TOKEN", None)
+    r = run_request('ea find "cable clip"')
+    assert not r["errors"] and "app token" in r["text"]          # no token: the setup steps, not a crash

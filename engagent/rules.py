@@ -904,6 +904,24 @@ def _joined_bars(user_text: str, t: str) -> dict | None:
     return {"action": "job", "job": job, "name": "joined bars"}
 
 
+def _thingiverse_form(user_text: str) -> dict | None:
+    """'find me a cable clip on Thingiverse' -> ea find "cable clip"."""
+    t = (user_text or "").strip()
+    if not re.search(r"\bthingiverse\b", t, re.I):
+        return None
+    m = re.search(r"\b(?:find|search(?:\s+for)?|look(?:\s+for)?|get|is there|any)\s+(?:me\s+)?(?:an?\s+|some\s+)?"
+                  r"(?:design\s+(?:for|of)\s+(?:an?\s+)?)?(.+?)\s+(?:on|from|in)\s+thingiverse", t, re.I) \
+        or re.search(r"thingiverse\s+(?:for|search(?:\s+for)?)\s+(?:an?\s+)?(.+?)(?:[.?!]|$)", t, re.I)
+    if not m:
+        return None
+    q = re.sub(r"[\"'`]", "", m.group(1)).strip()[:80]
+    if not q:
+        return None
+    return {"action": "raw", "request": f'ea find "{q}"', "derived": [],
+            "plan": f"_Searching Thingiverse for **{q}**. Pick one and reply e.g. `ea make thing:<id> --size 60` "
+                    "(the licence is saved with the part)._"}
+
+
 def _mesh_form(user_text: str) -> dict | None:
     """A mesh file named in the words (STL / OBJ / 3MF / PLY / GLB that exists): make it printable."""
     import os
@@ -927,7 +945,7 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
     ``first`` is the original request of a conversation: the KIND of part comes from it only, so a
     follow-up comment ("the standoff you made was wrong") can add details but never change the part.
     """
-    mesh = _mesh_form(user_text)                         # "make inbox/fox.stl printable, 60 mm tall"
+    mesh = _mesh_form(user_text) or _thingiverse_form(user_text)   # a mesh file, or "find ... on thingiverse"
     if mesh:
         return mesh
     if first is not None and first.strip() != user_text.strip():

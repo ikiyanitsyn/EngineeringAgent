@@ -29,7 +29,7 @@ from pathlib import Path
 from . import quick
 from . import units as U
 
-ALLOWED = {"make", "analyze", "analyse", "calc", "gdt", "cad", "fea", "report", "materials",
+ALLOWED = {"make", "analyze", "analyse", "calc", "gdt", "cad", "fea", "report", "materials", "find",
            "convert", "units", "view", "standard"}
 CMD_RE = re.compile(r"^\s*(?:[$>]\s*)?(?:\./ea|\.\\ea\.cmd|ea\.cmd|ea|engagent)\s+(.+?)\s*$")
 FENCE_RE = re.compile(r"```[ \t]*([A-Za-z0-9_+-]*)[^\n]*\n(.*?)```", re.S)
