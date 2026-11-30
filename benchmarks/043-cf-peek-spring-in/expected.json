@@ -1,0 +1,11 @@
+{
+ "source": "Radford & Diefendorf (1993) spring-in, thermal part: d_theta = theta (a_I - a_T) dT / (1 + a_T dT), laminate CTEs by CLT (Jones); validated in examples/11 (0.00 %); thesis check: Kappel 2013",
+ "expect": [
+  {
+   "metric": "angle.spring_in",
+   "expected": 0.9470689777982688,
+   "unit": "deg",
+   "tol": 0.05
+  }
+ ]
+}

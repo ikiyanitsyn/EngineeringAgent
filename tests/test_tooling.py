@@ -102,3 +102,12 @@ def test_user_guide_tooling_example_parses():
     from engagent.rules import form_from_words as f
     assert f("what size should an Invar 42 tool be for a 1000 mm quasi-isotropic CF/PEEK part consolidated at "
              "310 C?")["request"].startswith("ea calc tool.compensation L_part=1000 tool=invar_42 part=cf_peek_ud")
+
+
+def test_spring_in_question_builds_the_validated_job():
+    from engagent.rules import form_from_words as f
+    r = f("What is the spring-in of a 90 degree CF/PEEK L-section, quasi-isotropic layup, 10 mm inner radius, "
+          "cooled from 310 C to 20 C?")
+    assert r and '"curved_laminate"' in r["request"] and '"cylindrical"' in r["request"]
+    assert '"composite.spring_in"' in r["request"] and '"value": 20.0' in r["request"]   # FINAL temperature
+    assert f("spring-in of a steel bracket") is None                                  # not a laminate

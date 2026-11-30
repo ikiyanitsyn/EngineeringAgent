@@ -978,7 +978,7 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
     t = re.sub(r"(\d(?:\.\d+)?)(\s*(?:mm|cm|in)?)\s+by\s+(?=\d)", r"\1\2 x ", t)     # "100 mm by 50 mm"
     t = re.sub(r"(?<![\d./])(\d+)\s*/\s*(\d+)(?=\s*(?:in\b|inch|\"))",            # "1/2 inch" -> "0.5 inch"
                lambda m: f"{int(m.group(1)) / int(m.group(2)):g}", t)
-    tooling = _tooling_calc(user_text, t)
+    tooling = _tooling_calc(user_text, t) or _spring_in(user_text, t)
     if tooling:
         return tooling
     if analysis_intent(user_text):
@@ -1238,6 +1238,64 @@ def _tooling_calc(user_text: str, t: str) -> dict | None:
 def analysis_intent_fea(t: str) -> bool:
     """Words that ask for FEA rather than a number from a formula (stress field, a part with supports)."""
     return bool(re.search(r"\b(fea|finite element|stress|against a wall|held|clamped|fixed|bolted)\b", t))
+
+
+def _spring_in(user_text: str, t: str) -> dict | None:
+    """Spring-in of a curved composite laminate (an L-section corner) on cool-down: the validated curved-laminate
+    FEA (examples/11) with Radford's formula as the check."""
+    import json
+    if not re.search(r"\bspring[- ]?(?:in|back)\b|\bspringback\b|\bcorner (?:closes|angle change)\b", t):
+        return None
+    from .guard import material_from_words
+    from . import materials
+    lam = material_from_words(user_text)
+    if not lam or materials.get(lam).family != "tp_composite":
+        return None
+    ang = re.search(NUM + r"\s*(?:°|deg\b|degrees?\b)", t)
+    angle = float(ang.group(1)) if ang else (90.0 if re.search(r"\bl[- ](?:section|shape|profile|bracket|angle)\b|right angle", t) else None)
+    rad = re.search(NUM + r"\s*mm\s*(?:inner\s*|inside\s*)?(?:bend\s*)?radius", t) or \
+        re.search(r"\b(?:inner|inside)?\s*radius\s*(?:of|=|:|is)?\s*" + NUM + r"\s*mm", t)
+    lay = re.search(r"\[[0-9/±+\-,\s]+\]\s*\d*\s*s?\b", user_text)
+    layup = re.sub(r"\s+", "", lay.group(0)) if lay else ("[0/45/-45/90]2s" if re.search(r"quasi[- ]?isotropic", t) else None)
+    if not (angle and rad and layup) or not 10 <= angle <= 170:
+        return None
+    from .handcalc import run
+    props = run("composite.laminate", {"material": lam, "layup": layup}, "metric")
+    th = props.value("thickness")
+    temps = [float(v) if u == "c" else (float(v) - 32) * 5 / 9 for v, u in re.findall(TEMP_RX, t)]
+    m = materials.get(lam)
+    if len(temps) >= 2:
+        T_sf, T_room = max(temps), min(temps)
+        sf_note = ""
+    else:
+        T_sf = m.get("T_stress_free")
+        T_room = temps[0] if temps and temps[0] < 100 else 20.0
+        if T_sf is None:
+            return None
+        sf_note = f" Stress-free temperature taken as {T_sf:g} C (the library's value, about where the matrix sets)."
+    dT = T_room - T_sf
+    a_in, a_z = props.value("alpha_x"), props.value("alpha_z")
+    R = float(rad.group(1))
+    job = {"title": f"Spring-in of a {angle:g} degree {lam} {layup} bend, R{R:g}, cooled {T_sf:g} -> {T_room:g} C",
+           "analysis": "thermal_stress",
+           "geometry": {"template": "curved_laminate", "params": {"inner_radius": R, "thickness": round(th, 4),
+                                                                   "arc_deg": angle, "width": 6}},
+           "material": {"laminate": {"lamina": lam, "layup": layup}},
+           "orientation": {"system": "cylindrical", "origin": [0, 0, 0], "axis": [0, 1, 0]},
+           "mesh": {"size": round(max(th / 3.2, 0.3), 3)}, "initial_temperature": T_sf,
+           "sets": {"start": "zmin", "end": "xmin"}, "constraints": [{"type": "minimal"}],
+           "loads": [{"type": "temperature_change", "value": T_room}],      # the FINAL temperature
+           "angles": {"spring_in": {"between": ["start", "end"]}},
+           "hand_calcs": [{"name": "Spring-in angle (Radford)", "calc": "composite.spring_in",
+                           "inputs": {"angle": angle, "alpha_inplane": f"{a_in * 1e6:.6g} um/m/K",
+                                      "alpha_thickness": f"{a_z * 1e6:.6g} um/m/K", "dT": dT},
+                           "output": "delta_angle", "metric": "angle.spring_in", "tol": 0.05}]}
+    req = "```json\n" + json.dumps(job, indent=1) + "\n```"
+    return {"action": "raw", "request": req, "derived": [round(th, 4), T_sf, T_room, dT, a_in * 1e6, a_z * 1e6, 6, 0.7],
+            "plan": f"_A {angle:g} degree bend of {layup} {lam} ({th:.3g} mm thick, CLT), cooled from {T_sf:g} to "
+                    f"{T_room:g} C with fibre directions following the bend; the angle change is checked against "
+                    f"Radford's formula (in-plane CTE {a_in * 1e6:.3g}, through-thickness {a_z * 1e6:.3g} um/m/K)."
+                    + sf_note + " Thermal part only - cure / crystallisation shrinkage adds to it._"}
 
 
 def _bonded_layers(user_text: str, t: str) -> dict | None:
