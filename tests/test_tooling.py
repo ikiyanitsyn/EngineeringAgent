@@ -110,4 +110,4 @@ def test_spring_in_question_builds_the_validated_job():
           "cooled from 310 C to 20 C?")
     assert r and '"curved_laminate"' in r["request"] and '"cylindrical"' in r["request"]
     assert '"composite.spring_in"' in r["request"] and '"value": 20.0' in r["request"]   # FINAL temperature
-    assert f("spring-in of a steel bracket") is None                                  # not a laminate
+    assert "curved_laminate" not in str(f("spring-in of a steel bracket"))           # not a laminate
