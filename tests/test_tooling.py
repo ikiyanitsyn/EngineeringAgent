@@ -73,3 +73,14 @@ def test_invar_table_and_limits():
     assert any("200 C" in n for n in r.notes)                                     # aluminium past its limit
     from engagent.guard import material_from_words as w
     assert w("invar 38 tool") is None and w("Kovar") == "kovar" and w("CF/PEEK") == "cf_peek_ud"
+
+
+def test_spring_in_matches_kappel_thesis():
+    """Kappel, Dr.-Ing. thesis (DLR / Magdeburg 2013), Table 4.9, [0]8 L-profile: thermal strain -0.653 % ->
+    0.592 deg, chemical shrinkage -1.388 % -> 1.267 deg (d_phi = -e / (1 + e) * 90 deg)."""
+    th = handcalc.run("composite.spring_in", {"angle": 90, "alpha_inplane": 0, "alpha_thickness": "46.65 um/m/K",
+                                              "dT": -140}, "metric")
+    assert th.value("delta_angle") == pytest.approx(0.592, abs=0.001)
+    ch = handcalc.run("composite.spring_in", {"angle": 90, "alpha_inplane": 0, "alpha_thickness": 0, "dT": -140,
+                                              "shrinkage_thickness": -0.01388}, "metric")
+    assert ch.value("delta_angle") == pytest.approx(1.267, abs=0.001)
