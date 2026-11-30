@@ -15,6 +15,10 @@ dependencies = [
     "scipy>=1.11",
     "matplotlib>=3.8",
     "reportlab>=4.0",
+    "trimesh>=4.0",          # mesh import (STL / OBJ / GLB / 3MF): Thingiverse, Meshy, your own files
+    "manifold3d>=3.0",       # robust mesh booleans and repair
+    "networkx>=3.0",         # trimesh: hole filling, stable resting poses
+    "scikit-image>=0.22",    # marching cubes: rebuild an open / broken mesh as a closed solid
 ]
 
 [project.optional-dependencies]

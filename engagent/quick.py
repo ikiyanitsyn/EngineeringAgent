@@ -158,16 +158,22 @@ def kv_params(items: list[str] | None) -> dict:
 def make(shape: str, params: dict | None = None, *, name: str | None = None, folder: str | Path | None = None,
          material: str | None = None, print_process: str | None = None, print_material: str | None = None,
          infill: float | None = None, report: bool = True, system: str | None = None,
-         title: str | None = None, description: str | None = None) -> dict:
-    """Build a part (template name or path to a build123d script / STEP file) into a job folder.
+         title: str | None = None, description: str | None = None, mesh_opts: dict | None = None) -> dict:
+    """Build a part (template name, a build123d script / STEP file, or a mesh: STL / OBJ / GLB / 3MF,
+    `thing:<id>` from Thingiverse, `concept:<prompt>` from a text-to-3D generator) into a job folder.
 
     Writes part.step, part.stl, part.3mf, job.json and, by default, report.html/pdf.
     With a print material or process it also runs the 3D-print check.
     """
     from .cad import run_script, templates
     from .cad.inspect import inspect_shape
+    from . import mesh as _mesh
     system = U.normalize_system(system)
     params = dict(params or {})
+    if shape.startswith(("thing:", "concept:", "image:")) or (_mesh.is_mesh_path(shape) and Path(shape).exists()):
+        return _make_from_mesh(shape, name=name, folder=folder, print_process=print_process,
+                               print_material=print_material or material, infill=infill, report=report,
+                               system=system, title=title, description=description, opts=mesh_opts or {})
     src = Path(shape)
     is_file = src.suffix.lower() in (".py", ".step", ".stp") and src.exists()
     if not is_file and shape not in templates.TEMPLATES:
@@ -221,6 +227,58 @@ def make(shape: str, params: dict | None = None, *, name: str | None = None, fol
 
 
 # --------------------------------------------------------------------------- analyze
+def _is_mesh(shape: str) -> bool:
+    from . import mesh as _mesh
+    return _mesh.is_mesh_path(shape) and Path(shape).exists()
+
+
+def _make_from_mesh(shape: str, *, name, folder, print_process, print_material, infill, report, system, title,
+                    description, opts: dict) -> dict:
+    """A printed part from a mesh: your file, a Thingiverse design or a concept model (engagent.mesh)."""
+    from . import mesh as _mesh
+    source, credit = shape, None
+    folder = Path(folder) if folder else None
+    if shape.startswith("thing:"):
+        from . import thingiverse
+        folder = folder or next_job_folder(name or f"thing-{shape[6:]}")
+        source, credit = thingiverse.fetch(shape[6:], folder, file=opts.pop("file", None))
+    elif shape.startswith(("concept:", "image:")):
+        from . import concept
+        folder = folder or next_job_folder(name or slug(shape.split(":", 1)[1], 24))
+        source, credit = concept.generate(shape, folder)
+    folder = folder or next_job_folder(name or Path(shape).stem)
+    info, notes = _mesh.build(source, folder, **opts)
+    geom = {"mesh": Path(source).name, "steps": notes}
+    job: dict = {"name": folder.name, "units": system, "title": title or f"{Path(str(shape)).name} (from a mesh)",
+                 "geometry": geom, "description": description or
+                 "Made from a mesh (no parametric model): sizes are as scaled, not toleranced. For printed, "
+                 "non-critical parts."}
+    if credit:
+        job["source_credit"] = credit
+        (folder / "ATTRIBUTION.txt").write_text(credit.get("text", json.dumps(credit, indent=1)) + "\n",
+                                                encoding="utf-8")
+    pmat = print_material
+    job["print"] = {"process": print_process or "fdm", **({"material": pmat} if pmat else {}),
+                    **({"infill": infill} if infill is not None else {})}
+    (folder / "job.json").write_text(json.dumps(job, indent=1) + "\n", encoding="utf-8")
+    stl = folder / "part.stl"
+    out = {"folder": str(folder), "cad": info, "job": job, "mesh_steps": notes,
+           "files": [str(p) for p in (stl, folder / "part.3mf", folder / "ATTRIBUTION.txt") if p.exists()]}
+    from .cad.printcheck import print_check
+    pr = print_check(stl, job["print"]["process"], pmat, infill=infill, system=system)
+    pr.pop("orientations", None)
+    out["print"] = pr
+    if report:
+        try:
+            from .report import build_report
+            out["files"] += [str(p) for p in build_report(folder)]
+            out["verdict"] = json.loads((folder / "report.json").read_text())["verdict"]
+        except Exception as e:                       # the report needs a STEP model for some sections
+            out["report_note"] = f"report not written for a mesh part: {type(e).__name__}: {e}"
+    out.setdefault("verdict", "FAIL" if pr["status"] == "FAIL" else ("REVIEW" if pr["status"] == "WARN" else "PASS"))
+    return out
+
+
 def build_analysis_job(source: str, *, material: str | None, analysis: str = "static",
                        fix: list[str] | None = None, pin: list[str] | None = None,
                        slide: list[list[str]] | None = None, forces: list[list[str]] | None = None,

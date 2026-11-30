@@ -353,4 +353,43 @@ Optional engineering tools (MCP), with your own path:
     # score the model
     .\ea.cmd bench --model-only --quick
 
+## 11. Concept shapes on your own GPU (optional): Hunyuan3D-2
+
+`ea make image:sketch.png` can use a free, private image-to-3D model on the PC instead of Meshy's paid cloud
+service. Tencent's Hunyuan3D-2 (mini, 0.6B) makes a shape from one picture (a sketch or a photo on a plain
+background) in about a minute and needs about **6 GB of graphics memory** for the shape alone.
+
+- **It cannot run at the same time as Qwen.** Qwen uses ~8.7 GB of the RTX 3080's 10 GB. Click **Qwen OFF**
+  first (or add a "3D mode" to the Qwen launcher that does the same).
+- Pictures only: its server has no text-to-3D. For words, use Meshy (`MESHY_API_KEY`, paid credits).
+- Licence: Tencent Hunyuan **non-commercial** - do not sell prints of its shapes.
+
+Setup (once, in PowerShell, about 10 GB of downloads; needs Git, Python 3.10-3.12 and the NVIDIA driver):
+
+    cd C:\ai
+    git clone https://github.com/Tencent/Hunyuan3D-2.git
+    cd Hunyuan3D-2
+    python -m venv .venv ; .\.venv\Scripts\activate
+    pip install torch --index-url https://download.pytorch.org/whl/cu124
+    pip install -r requirements.txt ; pip install -e .
+
+Every time (Qwen OFF first):
+
+    cd C:\ai\Hunyuan3D-2 ; .\.venv\Scripts\activate
+    python api_server.py --host 127.0.0.1 --port 8081
+
+Then, in another window, once: `setx ENGAGENT_TEXT3D_URL http://127.0.0.1:8081`, and use it:
+
+    .\ea.cmd make image:C:\path\to\sketch.png --size 60 --flat-base 1
+
+Check the Hunyuan3D-2 README for its current install steps; they change more often than this guide.
+
+## 12. Existing designs: Thingiverse
+
+`ea find "phone stand"` lists matching designs; `ea make thing:<id> --size 80` downloads the main STL, repairs
+and scales it, and saves its licence and author in `ATTRIBUTION.txt`. Needs a free app token: on
+thingiverse.com/developers create an app and copy its **App Token**, then `setx THINGIVERSE_TOKEN <token>`
+(never paste it into a chat). Your OpenCode / Qwen agent can do the whole search -> pick -> adapt loop:
+"find a cable clip for 6 mm cables on Thingiverse and add a 4 mm screw hole".
+
 Results are engineering assistance, not sign-off. Anything safety-critical needs review by a qualified engineer.

@@ -12,6 +12,9 @@ Add `--json` for machine-readable output.
     ./ea make <template|geometry.py> k=v --print [material]      ONE LINE: part + STL/3MF + print check + report
     ./ea analyze <part.step|template|last|jobs/NN> -m MAT --fix FACES --force FACES FX,FY,FZ --check "<calc>"
                                               ONE LINE: FEA with hand check, report and viewer
+    ./ea make file.stl|thing:ID|concept:"words" --size 80 [--flat-base 1] [--hole ..] [--pocket ..]
+                                              a printed part from a mesh (your STL, Thingiverse, a 3D generator)
+    ./ea find "words"                         search Thingiverse (needs THINGIVERSE_TOKEN)
     ./ea request reply.txt                    run `ea` lines / ```json / ```python blocks (e.g. a chatbot reply)
     ./ea ask "plain English"                  needs a model (ENGAGENT_LLM_URL/MODEL/KEY); writes and runs the request
     ./ea prompt                               the request-writing instructions (docs/CHATBOT-PROMPT.md)

@@ -28,6 +28,19 @@ def inspect_shape(shape_or_path: Any, material: str | dict | None = None,
                   system: str | None = None) -> dict:
     """Geometry facts in internal units (mm, mm^2, mm^3, tonne)."""
     from build123d import CenterOf, GeomType
+    from .. import mesh as _mesh
+    if isinstance(shape_or_path, (str, Path)) and _mesh.is_mesh_path(shape_or_path):
+        tm = _mesh.load(shape_or_path)                # a mesh part: facts from the triangles
+        info = _mesh.facts(tm)
+        info["edges"] = int(len(tm.edges_unique))
+        info["center_of_mass"] = [float(x) for x in tm.center_mass] if tm.is_watertight else None
+        if info["center_of_mass"] is None:
+            info.pop("center_of_mass")
+        if material is not None:
+            m = materials.get(material, system)
+            if m.get("density"):
+                info["material"], info["mass"] = m.key, info["volume"] * m.get("density")
+        return info
     shape = load_shape(shape_or_path) if isinstance(shape_or_path, (str, Path)) else shape_or_path
     bb = shape.bounding_box()
     solids = shape.solids()

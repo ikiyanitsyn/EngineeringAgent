@@ -137,10 +137,22 @@ def print_check(shape_or_path, process: str = "fdm", material: str | None = None
             k not in ("overhang_deg", "default_infill") else val
     if build_volume is not None:
         rule["build"] = tuple(U.to_internal(x, "length", system) for x in build_volume)
-    shape = load_shape(shape_or_path) if isinstance(shape_or_path, (str, Path)) else shape_or_path
-    info = inspect_shape(shape)
+    from .. import mesh as _mesh
+    tm = None
+    if isinstance(shape_or_path, (str, Path)) and _mesh.is_mesh_path(shape_or_path):
+        tm = _mesh.load(shape_or_path)                  # STL / OBJ / GLB...: check the triangles directly
+    elif type(shape_or_path).__name__ == "Trimesh":
+        tm = shape_or_path
+    if tm is not None:
+        shape = None
+        info = _mesh.facts(tm)
+        v, t = np.asarray(tm.vertices, dtype=float), np.asarray(tm.faces, dtype=np.int64)
+    else:
+        shape = load_shape(shape_or_path) if isinstance(shape_or_path, (str, Path)) else shape_or_path
+        info = inspect_shape(shape)
+        diag = float(np.linalg.norm(info["bbox_size"]))
+        v, t = _tessellate(shape, max(0.01, diag / 2000))
     diag = float(np.linalg.norm(info["bbox_size"]))
-    v, t = _tessellate(shape, max(0.01, diag / 2000))
 
     cands = {name: _orient_metrics(v, t, R, rule) for name, R in ORIENTATIONS.items()}
     def fits(m):
@@ -160,8 +172,13 @@ def print_check(shape_or_path, process: str = "fdm", material: str | None = None
     def add(name, status, detail):
         checks.append({"name": name, "status": status, "detail": detail})
     f = lambda x, kind="length": U.fmt(x, kind, system)  # noqa: E731
-    add("Geometry is a valid closed solid", "PASS" if info["valid"] and info["solids"] >= 1 else "FAIL",
-        f"{info['solids']} solid(s), valid = {info['valid']}")
+    if tm is not None:
+        add("Mesh is a closed (watertight) solid", "PASS" if info["valid"] else "FAIL",
+            f"{info['faces']:,} triangles, {info['solids']} body(ies), watertight = {info['valid']}"
+            + ("" if info["valid"] else "; repair it first (ea mesh repairs automatically)"))
+    else:
+        add("Geometry is a valid closed solid", "PASS" if info["valid"] and info["solids"] >= 1 else "FAIL",
+            f"{info['solids']} solid(s), valid = {info['valid']}")
     if info["solids"] > 1:
         add("Single body", "WARN", f"{info['solids']} separate solids: print as an assembly or fuse them")
     add("Fits the build volume", "PASS" if fits(m) else "FAIL",
@@ -195,7 +212,7 @@ def print_check(shape_or_path, process: str = "fdm", material: str | None = None
     holes = []
     try:
         from build123d import GeomType
-        for face in shape.faces():
+        for face in (shape.faces() if shape is not None else []):
             if face.geom_type != GeomType.CYLINDER:
                 continue
             d = 2 * float(face.radius)

@@ -23,6 +23,13 @@ never `ccx` directly, never `pip install`.
 5. Answer: the result first (numbers exactly as printed, with units), then the verdict and what it means,
    then the files (job folder, report.pdf, the STL for printing).
 
+## Printed parts that start from a mesh
+
+- Dimensions, loads or fits -> design it (templates / python). A common printable item -> `ea find "words"`,
+  pick a result, `ea make thing:<id> --size ...`. A decorative / sculptural shape -> `ea make concept:"words"`
+  (or `image:<file>`). Add holes / pockets / a base with --hole / --pocket / --base (see CHATBOT-PROMPT.md).
+- Say the licence (ATTRIBUTION.txt) in your answer for Thingiverse parts.
+
 ## Rules
 
 - Only numbers the tool printed. Peak stress at supports, point loads and sharp corners is mesh-dependent:

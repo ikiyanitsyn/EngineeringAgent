@@ -334,6 +334,27 @@ This needs the hosted AI model (your free Gemini key). The small backup model ca
 In the Claude app you can do the same without the bot: give Claude the PDF together with
 `docs/CHATBOT-PROMPT.md`, then paste its reply into an issue.
 
+### F. Start from an existing design or a concept shape (printed parts)
+
+For printed parts that do not need exact dimensions, you can start from a mesh instead of designing from
+scratch. The part is repaired, kept upright as drawn (`--rest` lays it on its most stable face), scaled and
+print-checked; you can add holes, a
+magnet pocket or a base plate. The licence or generator credit is saved next to the part (`ATTRIBUTION.txt`).
+
+| Start from | Command | Needs |
+|---|---|---|
+| Your own STL / OBJ / GLB / 3MF | `ea make my_part.stl --size 80 --flat-base 1` | nothing |
+| A Thingiverse design | `ea find "cable clip 6 mm"`, then `ea make thing:123456 --size 40` | a free Thingiverse app token: `setx THINGIVERSE_TOKEN <token>` |
+| A concept from words | `ea make concept:"low-poly fox desk ornament" --size 80 --flat-base 1` | Meshy API credits (`setx MESHY_API_KEY <key>`) |
+| A concept from a picture | `ea make image:sketch.png --size 60` | Meshy, or the free local Hunyuan3D-2 server (`docs/LOCAL-AI-OPENCODE.md` section 11) |
+
+Extras: `--hole 4@0,0,10:x` (a 4 mm hole through x = 0 .. along X at height 10), `--pocket 10,3@0,0`
+(a 10 mm x 3 mm magnet pocket in the bottom), `--base 2` (a 2 mm base plate), `--rest`.
+Coordinates: the part sits centred on X/Y with its bottom at z = 0 after scaling.
+
+Not for load-bearing parts, fits or anything with tolerances: those are designed from dimensions (A-C).
+Check a Thingiverse licence before selling prints (many are non-commercial).
+
 ## 5. Reading the result
 
 1. **Look at the verdict first** (section 3).

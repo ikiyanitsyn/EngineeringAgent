@@ -114,7 +114,9 @@ def _resolve_geometry(spec: Any, folder: Path, name: str, rebuild: bool = False,
         return step
     if "step" in spec:
         return (folder / spec["step"]).resolve()
-    raise ValueError("geometry needs 'step', 'script' or 'template'")
+    if "mesh" in spec:                                 # a printed part made from a mesh (engagent.mesh)
+        return (folder / spec.get("part", "part.stl")).resolve()
+    raise ValueError("geometry needs 'step', 'script', 'template' or 'mesh'")
 
 
 def read_json(path: str | Path) -> dict:

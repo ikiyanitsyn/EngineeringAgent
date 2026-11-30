@@ -17,6 +17,14 @@ RULES
 COMMANDS (one per line, each line starts with `ea`)
 ea make <template|geometry.py> [name=value ...] [--print [MATERIAL]] [--process fdm|sla|sls|mjf] [--name "short name"]
     builds the part -> STEP + STL + 3MF + report. --print adds the 3D-print check (default petg).
+ea make <file.stl|thing:ID|concept:"words"|image:pic.png> [--size MM] [--flat-base MM] [--base T]
+        [--hole D@x,y,z[:axis]] [--pocket D,depth@x,y] [--rest]
+    a printed part from a MESH (no exact dimensions; never for loads or fits): an STL / OBJ / GLB file,
+    a Thingiverse design (thing:ID; find one with `ea find "words"`), or a concept shape from words or a
+    picture (decorative / organic shapes). Repaired, kept upright as drawn (--rest lays it on its most stable
+    face), scaled (--size = largest dimension), centred on X/Y with the bottom at z = 0 (holes / pockets).
+    Choose: dimensions, loads or fits -> templates / python; a common printable item -> `ea find`;
+    a sculptural or decorative shape -> concept:. Credit and licence are saved with the part.
 ea analyze <last|template> [name=value ...] -m MATERIAL [supports] [loads] [options]
     runs FEA -> report + colour plots. `last` = the part made by the previous line.
   supports:  --fix FACES   --pin FACES   --slide FACES AXIS(x|y|z)

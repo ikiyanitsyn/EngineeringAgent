@@ -1,7 +1,7 @@
-# Proposal (waiting for the owner's approval): start a printed part from an existing mesh
+# Proposal (approved 2026-11-30, built): start a printed part from an existing mesh
 
-Status: proposed 2026-11-29, not built. It counts as a MAJOR change (a new capability), so it waits for an
-approve / don't-approve.
+Status: APPROVED by the owner 2026-11-30 and built (engagent/mesh.py, thingiverse.py, concept.py; `ea make
+<mesh|thing:|concept:|image:>`, `ea find`). User guide section 4F; local generator: LOCAL-AI-OPENCODE.md section 11.
 
 ## The idea
 For 3D-print requests, offer a second start besides "design from scratch in build123d":

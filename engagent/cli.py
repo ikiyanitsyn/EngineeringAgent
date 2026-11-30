@@ -470,10 +470,28 @@ def cmd_make(a):
     process = a.process or ("fdm" if a.print else None)
     if a.print == "__default__":
         pmat = a.material or "petg"
+    size = None
+    if a.size:
+        parts = [p.strip() for p in str(a.size).split(",")]
+        size = float(parts[0]) if len(parts) == 1 else tuple(float(p) if p else None for p in (parts + [""] * 3)[:3])
+    mesh_opts = {"unit": a.unit, "size": size, "scale": a.scale, "rest": a.rest, "up": a.up,
+                 "flat_base": a.flat_base, "holes": a.hole, "pockets": a.pocket, "base": a.base,
+                 "add": a.add, "cut": a.cut, **({"file": a.file} if a.file else {})}
+    if (a.shape.startswith(("thing:", "concept:", "image:")) or quick._is_mesh(a.shape)) and a.print is None:
+        a.print, pmat, process = "__default__", a.material or "petg", a.process or "fdm"   # meshes are for printing
     r = quick.make(a.shape, params, name=a.name, folder=a.folder, material=a.material,
                    print_process=process, print_material=pmat, infill=a.infill,
-                   report=not a.no_report, title=a.title)
-    lines = [f"Built {a.shape} -> {r['folder']}"] + _kv(describe(r["cad"]))
+                   report=not a.no_report, title=a.title, mesh_opts=mesh_opts)
+    lines = [f"Built {a.shape} -> {r['folder']}"]
+    if r.get("mesh_steps"):
+        c = r["cad"]
+        lines += [f"  - {n}" for n in r["mesh_steps"]] + [
+            f"  size {' x '.join(f'{x:.1f}' for x in c['bbox_size'])} mm, volume {c['volume'] / 1000:.2f} cm^3, "
+            f"watertight {c['valid']}"]
+        if r.get("report_note"):
+            lines.append(f"  ({r['report_note']})")
+    else:
+        lines += _kv(describe(r["cad"]))
     if r.get("print"):
         p = r["print"]
         lines += [f"3D-print check ({p['process_name']}): {p['status']}",
@@ -534,6 +552,22 @@ def cmd_opencode(a):
         lines = [json.dumps(res["config"], indent=2)] + lines
     _out(a, res, lines)
     return 0 if res["ok"] else 1
+
+
+def cmd_find(a):
+    from . import thingiverse as tv
+    try:
+        hits = tv.search(" ".join(a.query), a.n)
+    except RuntimeError as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    lines = [f"Thingiverse: {len(hits)} match(es) for {' '.join(a.query)!r}"]
+    for h in hits:
+        lines.append(f"  thing:{h['id']}  {h['name']}  - by {h['author']}, {h['likes'] or 0} likes  {h['url']}")
+    lines += ["", "Use one:  ea make thing:<id> --size <mm> [--flat-base 1] [--hole D@x,y,z] [--pocket D,depth@x,y]",
+              "(the licence and credit are saved with the part; check it before selling prints)"]
+    _out(a, hits, lines)
+    return 0
 
 
 def cmd_ask(a):
@@ -662,8 +696,24 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("process", nargs="?"); q.add_argument("nominal", nargs="?", default="50"); q.add_argument("tolerance", nargs="?")
 
     q = add(sub, "make", cmd_make, "ONE LINE: build a part (+ STL/3MF, print check, report)")
-    q.add_argument("shape", help="template name (ea cad templates), build123d script .py, or STEP file")
+    q.add_argument("shape", help="template name (ea cad templates), build123d script .py, STEP file, a mesh "
+                                 "(STL / OBJ / GLB / 3MF), thing:<Thingiverse id>, or concept:\"<description>\"")
     q.add_argument("params", nargs="*", help="name=value overrides, e.g. thickness=6")
+    g = q.add_argument_group("mesh sources (STL / OBJ / GLB / thing: / concept:)")
+    g.add_argument("--size", help="scale so the largest dimension is this (mm), or fit inside X,Y,Z (e.g. 80,60,)")
+    g.add_argument("--scale", type=float, help="scale factor")
+    g.add_argument("--unit", default="mm", choices=["mm", "cm", "m", "in"], help="unit of the mesh file")
+    g.add_argument("--up", choices=["z", "y", "x", "-z"], help="which axis of the file points up (default z; GLB y)")
+    g.add_argument("--rest", action="store_true",
+                   help="lay it on its most stable face (default: keep the orientation it was drawn in)")
+    g.add_argument("--flat-base", dest="flat_base", type=float, default=0.0, help="cut this much off the bottom (mm)")
+    g.add_argument("--hole", action="append", default=[], metavar="D@x,y,z[:axis]", help="through hole")
+    g.add_argument("--pocket", action="append", default=[], metavar="D,depth@x,y[:top]",
+                   help="round pocket from the bottom (e.g. a 10 x 3 mm magnet)")
+    g.add_argument("--base", metavar="T[,margin]", help="add a base plate T mm thick")
+    g.add_argument("--add", action="append", default=[], metavar="FILE", help="union another mesh / STL")
+    g.add_argument("--cut", action="append", default=[], metavar="FILE", help="subtract another mesh / STL")
+    g.add_argument("--file", help="thing: which of the design's files to use (default: the largest STL)")
     q.add_argument("--print", nargs="?", const="__default__", metavar="MATERIAL",
                    help="run the 3D-print check (default material petg)")
     q.add_argument("--process", choices=["fdm", "sla", "sls", "mjf", "dmls"])
@@ -715,6 +765,10 @@ def build_parser() -> argparse.ArgumentParser:
                         "to the model; scoreboard SCOREBOARD-model-<name>.md")
     q.add_argument("--quick", action="store_true",
                    help="a short mixed set (6 cases: structures, thermal, 3D print) - minutes on a PC, not hours")
+
+    q = add(sub, "find", cmd_find, "search Thingiverse for an existing printable design (needs THINGIVERSE_TOKEN)")
+    q.add_argument("query", nargs="+", help='e.g. "cable clip 6 mm"')
+    q.add_argument("-n", type=int, default=5, help="how many results")
 
     q = add(sub, "ask", cmd_ask, "PLAIN ENGLISH: describe a part or analysis; an AI model writes and runs the request")
     q.add_argument("text", nargs="*", help='e.g. "printable PETG box 100x70x40 with 2.4 mm walls"')
