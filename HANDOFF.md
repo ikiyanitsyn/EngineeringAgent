@@ -55,8 +55,9 @@ a local text-to-3D model) has to run while Qwen is off.
 2. Mesh route: verify Thingiverse against the live API with the owner's token (field names unverified: the
    developer pages refuse automated reads) and Meshy with a real key; optional "3D mode" in the owner's
    Qwen launcher to run Hunyuan3D-2 locally (`docs/LOCAL-AI-OPENCODE.md` section 11).
-3. Composites / tooling: next - Invar weld /
-   thermal-cycling guidance (no open data found), laminate CTE into tool.compensation automatically.
+3. Composites / tooling: next - Invar weld / thermal-cycling guidance (no open data found). Laminate CTE in
+   tool.compensation is done (a layup in the request, e.g. "quasi-isotropic", goes through CLT).
+4. Gemini re-run of the 7 model cases (free quota resets after midnight Pacific); the Sonnet sheet round is 43 / 43.
 
 ## Next steps for an AI picking this up
 Run `./ea doctor` (setup: `bash scripts/setup.sh`). Then run `./ea bench --only <case>` for anything you
