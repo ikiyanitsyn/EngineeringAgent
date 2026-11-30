@@ -175,6 +175,9 @@ def needs_model() -> bool:
     f = find_inputs(latest, ROOT)
     if f["urls"] or f["paths"] or JOIN_RX.search(latest or "") or re.search(r"\bF\d+\b", latest or ""):
         return False
+    from engagent.cadinput import find_meshes
+    if find_meshes(latest, ROOT):
+        return False                                  # a mesh to make printable: built-in
     from engagent import drawings
     if any(drawings.find(m["content"], ROOT)["urls"] or drawings.find(m["content"], ROOT)["paths"]
            for m in convo if m["role"] == "user"):
@@ -197,7 +200,10 @@ def main() -> int:
                {"body": f"{MARK}\n⏳ Working on it - common requests take 1 to 3 minutes; up to 15 if the free built-in AI model is needed. [Live log]({RUN_URL})"})
         comment_id = c["id"]
 
-    cad = _cad_parts(latest, issue, comment_id, convo)       # the user's own STEP parts: list faces, ask what to join
+    mesh = _mesh_part(latest, issue)                    # an STL / OBJ / 3MF to make printable (no model needed)
+    if mesh:
+        latest = mesh
+    cad = None if mesh else _cad_parts(latest, issue, comment_id, convo)   # STEP parts: faces, what to join
     if cad is not None:
         return cad
     join = _cad_join(latest, convo, issue, comment_id)  # "join camera F2 to arm_flange F2": design the adapter
@@ -266,6 +272,31 @@ def main() -> int:
                 "</summary>\n\n```bash\n" + check + "\n```\n</details>\n\n" + head)
     _finish(head + footer, comment_id, folders)
     return 0
+
+
+def _mesh_part(latest: str, issue) -> str | None:
+    """'make this printable, 60 mm tall, flat base' + an STL (repo path, or in a .zip attachment) -> the
+    `ea make <mesh>` request. None when the message holds no mesh."""
+    from engagent import cadinput, quick
+    if parse(latest)["commands"]:
+        return None
+    paths = cadinput.find_meshes(latest, ROOT)
+    if not paths:
+        found = cadinput.find_inputs(latest, ROOT)
+        if not found["urls"]:
+            return None
+        folder = quick.next_job_folder("mesh-in")
+        alt = signed_links(issue) if issue else {}
+        for url in found["urls"]:
+            try:
+                got = cadinput.fetch_meshes(url, folder, TOKEN, alt)
+            except Exception:
+                got = []
+            paths += [os.path.relpath(p, ROOT) for p in got]
+        if not paths:
+            shutil.rmtree(folder, ignore_errors=True)
+            return None                                 # not a mesh: STEP parts are handled next
+    return cadinput.mesh_request(latest, paths[0])
 
 
 def _cad_parts(latest: str, issue, comment_id, convo: list[dict] | None = None):

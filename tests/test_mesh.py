@@ -191,3 +191,27 @@ def test_open_bottom_is_capped_not_bridged(tmp_path):
     m, notes = M.repair(M.load(_stl(tmp_path, c)))
     assert m.is_watertight and "capped" in " ".join(notes) and "voxel" not in " ".join(notes)
     assert m.volume == pytest.approx(np.pi * 15 ** 2 * 30, rel=0.03)
+
+
+def test_bot_reads_a_mesh_request(tmp_path):
+    from engagent import cadinput
+    (tmp_path / "inbox").mkdir()
+    (tmp_path / "inbox" / "fox.stl").write_bytes(_cube_stl())
+    assert cadinput.find_meshes("please make inbox/fox.stl printable", tmp_path) == ["inbox/fox.stl"]
+    assert cadinput.find_meshes("inbox/missing.stl", tmp_path) == []
+    req = cadinput.mesh_request("Make it 60 mm tall with a flat base and a 10 x 3 mm magnet, PLA", "inbox/fox.stl")
+    assert req == "ea make inbox/fox.stl --size ,,60 --flat-base 1 --pocket 10.2,3.2@0,0 --print pla"
+    assert "--scale 0.5" in cadinput.mesh_request("print it at 50% scale", "a.stl")
+
+
+def test_bot_unzips_meshes_only(tmp_path, monkeypatch):
+    import zipfile
+    from engagent import cadinput, drawings
+    z = tmp_path / "parts.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("model/fox.stl", _cube_stl())
+        f.writestr("readme.txt", "hello")
+        f.writestr("../evil.stl", _cube_stl())               # a path in an archive is never kept
+    monkeypatch.setattr(drawings, "get_bytes", lambda *a, **k: z.read_bytes())
+    got = cadinput.fetch_meshes("https://github.com/user-attachments/files/1/parts.zip", tmp_path / "in")
+    assert sorted(p.name for p in got) == ["evil.stl", "fox.stl"] and all(p.parent == tmp_path / "in" for p in got)

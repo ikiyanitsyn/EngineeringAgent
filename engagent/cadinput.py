@@ -17,6 +17,8 @@ from pathlib import Path
 
 ATTACH_RX = re.compile(r"https://github\.com/(?:user-attachments/files|[\w.-]+/[\w.-]+/files)/[\w./%-]+", re.I)
 STEP_PATH_RX = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)*[\w.-]+\.(?:step|stp))\b", re.I)
+MESH_PATH_RX = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)*[\w.-]+\.(?:stl|obj|3mf|ply|glb))\b", re.I)
+MESH_EXT_RX = r"\.(stl|obj|3mf|ply|glb)$"
 MAX_DOWNLOAD = 25 * 1024 * 1024          # GitHub's attachment limit for non-media files
 MAX_PART = 60 * 1024 * 1024
 MAX_TOTAL = 150 * 1024 * 1024
@@ -52,6 +54,96 @@ def find_inputs(text: str, root: Path) -> dict:
         if q.is_file() and root in q.parents and ".git" not in q.parts:
             paths.append(str(q.relative_to(root)))
     return {"urls": urls, "paths": list(dict.fromkeys(paths))}
+
+
+def find_meshes(text: str, root: Path) -> list[str]:
+    """Repository paths of mesh files (STL / OBJ / 3MF / PLY / GLB) written in the message."""
+    root = root.resolve()
+    out = []
+    for p in MESH_PATH_RX.findall(text or ""):
+        q = (root / p).resolve()
+        if q.is_file() and root in q.parents and ".git" not in q.parts:
+            out.append(str(q.relative_to(root)))
+    return list(dict.fromkeys(out))
+
+
+def fetch_meshes(url: str, dest: Path, token: str | None = None, alt: dict | None = None) -> list[Path]:
+    """Mesh files from an attachment: a .zip holding STL / OBJ / 3MF / PLY / GLB files, or a bare STL / 3MF.
+    [] when it holds none (then it may be STEP parts - see fetch)."""
+    from .drawings import get_bytes
+    dest.mkdir(parents=True, exist_ok=True)
+    on_github = url.startswith("https://github.com/")
+    data = get_bytes(url if on_github else direct_link(url), token if on_github else None, MAX_DOWNLOAD, alt)
+    if len(data) > MAX_DOWNLOAD:
+        raise ValueError("the attachment is larger than 25 MB")
+    tmp = dest / "_download.bin"
+    tmp.write_bytes(data)
+    try:
+        name = url.split("?", 1)[0].rsplit("/", 1)[-1]
+        if zipfile.is_zipfile(tmp):
+            out, total = [], 0
+            with zipfile.ZipFile(tmp) as z:
+                for info in z.infolist():
+                    n = info.filename
+                    if info.is_dir() or n.startswith("__MACOSX") or not re.search(MESH_EXT_RX, n, re.I):
+                        continue
+                    total += info.file_size
+                    if info.file_size > MAX_PART or total > MAX_TOTAL:
+                        raise ValueError(f"{n}: too large")
+                    ext = Path(n).suffix.lower()
+                    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", Path(n).stem).strip("_")[:40] or "mesh"
+                    target, k = dest / f"{stem}{ext}", 2
+                    while target.exists():
+                        target, k = dest / f"{stem}_{k}{ext}", k + 1
+                    with z.open(info) as src, open(target, "wb") as f:
+                        written = 0
+                        while chunk := src.read(1 << 16):
+                            written += len(chunk)
+                            if written > MAX_PART:
+                                raise ValueError(f"{n} expands beyond {MAX_PART >> 20} MB")
+                            f.write(chunk)
+                    out.append(target)
+            return out
+        head = data[:200].lstrip().lower()
+        ext = Path(re.sub(r"\.txt$", "", name, flags=re.I)).suffix.lower()
+        if ext in (".stl", ".3mf", ".obj", ".ply", ".glb") or head.startswith(b"solid"):
+            target = dest / ((re.sub(r"[^A-Za-z0-9_-]+", "_", Path(name).stem).strip("_")[:40] or "mesh")
+                             + (ext if ext in (".stl", ".3mf", ".obj", ".ply", ".glb") else ".stl"))
+            shutil.move(str(tmp), target)
+            return [target]
+        return []
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def mesh_request(text: str, mesh_path: str) -> str:
+    """'make it 60 mm tall with a flat base and a 10 x 3 magnet, in PLA' -> the `ea make` line for a mesh."""
+    t = " " + (text or "").lower() + " "
+    opts = []
+    size = re.search(r"(\d+(?:\.\d+)?)\s*(mm|cm|in|inch|inches)\s*(?:tall|high|wide|long|big|across|in size|overall)", t) \
+        or re.search(r"\b(?:scale(?:d)?\s*(?:it\s*)?to|size(?:d)?\s*(?:to|of)?|make it)\s*(\d+(?:\.\d+)?)\s*(mm|cm|in|inch|inches)\b", t)
+    if size:
+        v = float(size.group(1)) * {"mm": 1, "cm": 10, "in": 25.4, "inch": 25.4, "inches": 25.4}[size.group(2)]
+        tall = re.search(r"\b(tall|high)\b", size.group(0))
+        opts.append(f"--size ,,{v:g}" if tall else f"--size {v:g}")     # 'tall' = the height, else the largest
+    pct = re.search(r"(\d+(?:\.\d+)?)\s*%", t)
+    if not size and pct and re.search(r"\bscale", t):
+        opts.append(f"--scale {float(pct.group(1)) / 100:g}")
+    if re.search(r"flat (?:base|bottom)|sit flat|stand flat|stable base", t):
+        opts.append("--flat-base 1")
+    mag = re.search(r"(\d+(?:\.\d+)?)\s*(?:mm\s*)?(?:x|by)\s*(\d+(?:\.\d+)?)\s*(?:mm\s*)?magnet|magnet[^.;]{0,20}?"
+                    r"(\d+(?:\.\d+)?)\s*(?:mm\s*)?(?:x|by)\s*(\d+(?:\.\d+)?)", t)
+    if mag:
+        d, h = (mag.group(1), mag.group(2)) if mag.group(1) else (mag.group(3), mag.group(4))
+        opts.append(f"--pocket {float(d) + 0.2:g},{float(h) + 0.2:g}@0,0")      # 0.2 mm clearance for the fit
+    if re.search(r"\b(y[- ]?up|lying on its back|on its side)\b", t):
+        opts.append("--up y")
+    if re.search(r"\b(stable|most stable|lay it|lie it)\b", t):
+        opts.append("--rest")
+    from .rules import PRINT_MATERIALS
+    pm = next((m for m in PRINT_MATERIALS if re.search(rf"\b{m}\b", t)), "petg")
+    pm = {"nylon": "pa12_sls", "pa12": "pa12_sls"}.get(pm, pm)
+    return f"ea make {mesh_path} " + " ".join(opts + [f"--print {pm}"])
 
 
 def _safe_name(name: str) -> str:

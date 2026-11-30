@@ -226,6 +226,14 @@ def place(m, size=None, scale: float | None = None, rest: bool = False,
         m = _from_manifold(man)
         m.apply_translation([0, 0, -m.bounds[0][2]])
         notes.append(f"cut {flat_base:g} mm off the bottom for a flat base")
+        if size is not None:                              # keep the size asked for after the cut
+            ext = np.asarray(m.extents, dtype=float)
+            k = (float(size) / float(ext.max()) if isinstance(size, (int, float)) else
+                 float(np.min(np.array([float(x) if x else np.inf for x in size]) / ext)))
+            if abs(k - 1) > 1e-6:
+                m.apply_scale(k)
+                lo, hi = m.bounds
+                m.apply_translation([-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]])
     return m, notes
 
 

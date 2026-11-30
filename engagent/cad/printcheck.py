@@ -187,10 +187,15 @@ def print_check(shape_or_path, process: str = "fdm", material: str | None = None
     if wt["min"] is not None:
         st = "FAIL" if wt["min"] < rule["min_wall"] * 0.98 else ("WARN" if wt["min"] < rule["good_wall"] * 0.98 else "PASS")
         frac = float((wt["values"] < rule["min_wall"] * 0.98).mean())
+        rim = tm is not None and st == "FAIL" and frac < 0.01    # a mesh: a knife edge at a rim, not a thin wall
+        if rim:
+            st = "WARN"
         add(f"Wall thickness >= {f(rule['min_wall'])}", st,
             f"thinnest sampled wall {f(wt['min'])} at {U.fmt_vec(wt['location'], 'length', system)}; "
             f"5th percentile {f(wt['p05'])}, median {f(wt['median'])}"
             + (f"; {frac * 100:.0f} % of the surface is below the minimum" if st == "FAIL" else "")
+            + ("; only a thin edge (under 1 % of the surface, e.g. where a curved surface meets a cut base): "
+               "it prints as a slightly rough rim" if rim else "")
             + (f"; recommended >= {f(rule['good_wall'])} for strength" if st == "WARN" else ""))
     if rule["supports"]:
         ratio = m["overhang_area"] / max(info["area"], 1e-9)
