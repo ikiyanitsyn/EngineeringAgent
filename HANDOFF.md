@@ -28,19 +28,24 @@ Studio when the PC's Qwen is off. `ea ask` / START-HERE need no settings: they f
 The VRAM budget matters: Qwen uses ~8.7 GB of the 3080's 10 GB, so any other local GPU model (for example
 a local text-to-3D model) has to run while Qwen is off.
 
-## State (2026-11-29)
+## State (2026-11-30)
 - 38 benchmark cases (structures, thermal, 3D print, large-format printed tooling). Rules alone answer 31,
   all PASS; the other 7 need a model (Gemini 11-29: 6 of 7 after a sheet fix - only the knob's
-  29.9 vs 30 mm missed). Tests: 191 passed.
+  29.9 vs 30 mm missed). Tests: 202 passed.
 - 11-29 fixes: printed parts keep every size; torsion rule and check; open-ended pipe check; off-tip loads go
   to the model; 'pushing up', fins, plate corner loads, feet (see benchmarks/NIGHTLY.md).
+- 11-30: mesh parts built (owner approved): `ea make <file.stl|thing:ID|concept:"words"|image:pic>` with
+  repair / orientation / scaling / holes / magnet pockets / base plates, `ea find` (Thingiverse); the issue
+  bot makes a mesh in `inbox/` or a zipped attachment printable with no model. Keys needed for the online
+  sources: THINGIVERSE_TOKEN (free), MESHY_API_KEY (paid credits); local Hunyuan3D-2 = pictures only.
 - Scheduled check-ins (8 pm / 6 am) are paused at the owner's request; the subscription ends Dec 1.
 
 ## Open items
 1. Owner tests: OpenCode + Qwen on the PC and laptop (`.\ea.cmd opencode`), a file dragged into an issue,
    and a free claude.ai chat with the prompt sheet.
-2. Proposals waiting for approval: mesh import (STL/OBJ/GLB) as a base for printed parts, then Thingiverse
-   search-first, then concept meshes (Meshy API or a local text-to-3D model): `docs/PROPOSAL-mesh-sources.md`.
+2. Mesh route: verify Thingiverse against the live API with the owner's token (field names unverified: the
+   developer pages refuse automated reads) and Meshy with a real key; optional "3D mode" in the owner's
+   Qwen launcher to run Hunyuan3D-2 locally (`docs/LOCAL-AI-OPENCODE.md` section 11).
 3. Composites stage (later; ask the owner for current work first).
 
 ## Next steps for an AI picking this up

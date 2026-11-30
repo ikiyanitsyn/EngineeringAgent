@@ -1,5 +1,22 @@
 # Nightly improvement runs
 
+## 2026-11-30 (owner: "Approved meshy and thingiverse proposal. Continue training the system and testing")
+
+### Mesh parts (approved proposal, built)
+- `ea make <STL|OBJ|GLB|PLY|3MF|thing:ID|concept:"words"|image:pic>` + `ea find`: repair, orientation,
+  scaling, flat base, holes / magnet pockets / base plates, print check, report, licence / generator credit.
+- Tested on real public meshes (trimesh's models): the Stanford bunny scan - in metres, Y-up, open bottom,
+  335 triangles on non-manifold edges - comes out upright, watertight, at the asked height, with its ears
+  separate. Found and fixed on the way: 'most stable face' laid figures on their side (now: keep the drawn
+  orientation, glTF Y-up -> Z-up, --rest opt-in); a voxel rebuild that bridged 31 mm gaps also filled the
+  space between the ears (now: cap the hole loops first, then the smallest bridge that seals); overlapping
+  bodies counted twice (merged); the flat-base cut shrank the height (re-scaled); a mesh rim knife edge
+  failed the wall check (mesh parts: under 1 % of the surface -> WARN with the reason).
+- Issue bot: a mesh in inbox/ or a zipped attachment -> `ea make` with size / flat base / magnet / material
+  read from the words, no model needed.
+- Thingiverse and Meshy adapters tested against fake services only (no keys here).
+
+
 ## 2026-11-29 (owner: "Run as much analysis and improvement as you can with the remaining usage credits")
 
 ### Local AI (owner's PC + laptop)
