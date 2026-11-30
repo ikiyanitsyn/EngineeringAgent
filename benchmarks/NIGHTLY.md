@@ -22,6 +22,12 @@ Plain-English rules for all of them; CF/PEEK-type names map to the laminae. Benc
 Found on the way: in a job file 'temperature_change' is the FINAL temperature (an 80 C rise read as 100 C made a
 21 % 'error') - documented; 'ribs' that support a panel are not a custom feature.
 
+- Later the same run: compensation takes the part's layup (laminate CTE by CLT); material words now match whole
+  words - 'A plate 100 x 50 x 5 mm with 100 N on top' had been read as PLA ('pla' in 'plate'), 'absolute' as ABS;
+  '316L' was 304; 'Invar 42' / 'steel P20' counted twice. Spring-in checked against Kappel's thesis.
+- Full rules regression after everything: 35 / 42 PASS - every rules case (incl. 040-042); the 7 errors are the
+  model cases (no model reachable here).
+
 ### Quality of life
 - `ea "plain English"` (no 'ask'), `ea jobs`, `ea last [--open]`, forgiving material names (-m 6061, invar,
   'stainless 304'); failed mesh requests leave no empty job folder.
