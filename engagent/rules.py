@@ -257,7 +257,7 @@ def dimensions(t: str, tmpl: str) -> dict:
         out["corner_radius"] = _mm(float(cr.group(1)), cr.group(2))
     if tmpl == "plate":
         ed = re.search(NUM + LEN_UNIT + r"\s*(?:in\s*)?from\s*(?:each|the|every)?\s*(?:corners?|edges?|sides?)\b", t)
-        if ed and ("hole_diameter" in out or re.search(r"\bholes?\b", t)):
+        if ed and "hole_diameter" in out:                  # holes with no size: not a sure rules case
             out["edge_distance"] = _mm(float(ed.group(1)), ed.group(2))
     if tmpl == "plate" and not triple and "thickness" in out:   # "3 mm thick plate 100 mm x 50 mm"
         two = re.search(NUM + LEN_UNIT + r"\s*[x×*]\s*" + NUM + LEN_UNIT + r"(?!\s*[x×*])", t)
