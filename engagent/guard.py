@@ -248,7 +248,7 @@ def retry_hint(missing: list[str], user_text: str) -> str:
 
 # user words -> library key, most specific first
 MATERIAL_MAP = [
-    (("stainless", "304", "inox"), "stainless_304"), (("316",), "stainless_316l"),
+    (("316",), "stainless_316l"), (("stainless", "304", "inox"), "stainless_304"),
     (("s355",), "steel_s355"), (("s235",), "steel_s235"), (("a36",), "steel_a36"), (("4140",), "steel_4140_qt"),
     (("1045",), "steel_1045"), (("h13", "1.2344", "hot work tool steel", "hot-work tool steel"), "tool_steel_h13"),
     (("tool steel", "p20"), "tool_steel_p20"),
@@ -281,6 +281,19 @@ FILLED_RX = r"glass[- ]?(?:fib(?:re|er)[- ]?)?(?:filled|reinforced)?|\bgf\d*\b|\
 LFAM_RX = r"large[- ]?format|\blfam\b|\bbaam\b|big[- ]area|pellet"
 
 
+_WORD_RX: dict = {}
+
+
+def word_rx(w: str):
+    """A material word as a pattern: never inside another word ('pla' in 'plate', 'abs' in 'absolute'); short
+    plain words must end too (a plural 's' is fine)."""
+    if w not in _WORD_RX:
+        core = w.strip()
+        end = r"s?(?![a-z0-9])" if core.isalpha() and len(core) <= 5 else ""
+        _WORD_RX[w] = re.compile(r"(?<![a-z0-9])" + re.escape(core) + end)
+    return _WORD_RX[w]
+
+
 def material_from_words(user_text: str) -> str | None:
     t = " " + user_text.lower() + " "
     filled = re.search(FILLED_RX, t)
@@ -293,7 +306,7 @@ def material_from_words(user_text: str) -> str | None:
     if re.search(r"\binvar\s*-?\s*(?:38|39)\b|\ble\s*39\b|\bimphy n39\b", t):
         return None          # Invar 39 (Carpenter LE39 / Imphy N39): no table in the library - ask, never Invar 36
     for words, key in MATERIAL_MAP:
-        if any(w in t for w in words):
+        if any(word_rx(w).search(t) for w in words):
             return key
     return None
 

@@ -837,15 +837,27 @@ def _thermal(t: str, tmpl: str, form: dict) -> dict | None:
 
 def materials_in_order(user_text: str) -> list[str]:
     """Library materials named in the text, in the order they are mentioned."""
-    from .guard import MATERIAL_MAP
+    from .guard import MATERIAL_MAP, word_rx
     t = " " + user_text.lower() + " "
-    hits = []
+    spans = []                                           # (start, end, key) of every match
     for words, key in MATERIAL_MAP:
-        pos = [t.find(w) for w in words if w in t]
-        if pos:
-            hits.append((min(pos), key))
+        for w in words:
+            for m in word_rx(w).finditer(t):
+                spans.append((m.start(), m.end(), key))
+    # a word inside a longer, more specific match is not a second material ('invar' in 'invar 42',
+    # 'steel' in 'tool steel p20', 'peek' in 'cf/peek')
+    keep = [sp for sp in spans if not any(o[0] <= sp[0] and sp[1] <= o[1] and (o[1] - o[0]) > (sp[1] - sp[0])
+                                          for o in spans)]
+    if any(sp[2] == "tool_steel_h13" for sp in keep):     # 'H13 tool steel': not P20 as well
+        keep = [sp for sp in keep if sp[2] != "tool_steel_p20"]
+    generic = {"steel_generic": "steel", "al_6061_t6": "al"}   # 'steel P20', 'aluminium 7075': the grade wins
+    keep = [sp for sp in keep if not (sp[2] in generic and any(
+        o[2] != sp[2] and o[2].startswith(("tool_steel", "steel_", "stainless")) == (sp[2] == "steel_generic")
+        and o[2].startswith("al_") == (sp[2] == "al_6061_t6") and abs(o[0] - sp[1]) <= 2 or
+        o[2] != sp[2] and abs(sp[0] - o[1]) <= 2 and o[2].startswith(("tool_steel", "steel_", "stainless", "al_"))
+        and (o[2].startswith("al_") == (sp[2] == "al_6061_t6")) for o in keep))]
     out = []
-    for _, key in sorted(hits):
+    for _, _, key in sorted(keep):
         if key not in out:
             out.append(key)
     return out
@@ -1197,7 +1209,12 @@ def _tooling_calc(user_text: str, t: str) -> dict | None:
         part = next((m for m in mats if m != tool), None)
         pc = re.search(r"(?:part|laminate)[^.;]{0,40}?cte\s*(?:of|=|:)?\s*" + NUM, t) or \
             re.search(r"cte\s*(?:of|=|:)?\s*" + NUM + r"[^.;]{0,30}(?:part|laminate)", t)
-        if part:
+        lay = re.search(r"\[[0-9/±+\-,\s]+\]\s*\d*\s*s?\b", user_text) if part else None
+        qi = re.search(r"\bquasi[- ]?isotropic\b|\bqi layup\b", t) if part else None
+        if part and (lay or qi):
+            spec = re.sub(r"\s+", "", lay.group(0)) if lay else "[0/45/-45/90]s"
+            pspec = f'part={part} layup="{spec}"'
+        elif part:
             pspec = f"part={part}"
         elif pc:
             pspec = f'cte_part="{float(pc.group(1)):g} um/m/K"'

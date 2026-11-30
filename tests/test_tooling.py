@@ -84,3 +84,15 @@ def test_spring_in_matches_kappel_thesis():
     ch = handcalc.run("composite.spring_in", {"angle": 90, "alpha_inplane": 0, "alpha_thickness": 0, "dT": -140,
                                               "shrinkage_thickness": -0.01388}, "metric")
     assert ch.value("delta_angle") == pytest.approx(1.267, abs=0.001)
+
+
+def test_compensation_with_the_laminate_cte():
+    r = handcalc.run("tool.compensation", {"L_part": 1000, "tool": "invar_36", "part": "cf_peek_ud",
+                                           "layup": "[0/45/-45/90]2s", "T_set": 310}, "metric")
+    lam = handcalc.run("composite.laminate", {"material": "cf_peek_ud", "layup": "[0/45/-45/90]2s"}, "metric")
+    from engagent import materials as M
+    et = M.thermal_strain(M.get("invar_36"), 20, 310)
+    assert r.value("L_tool") == pytest.approx(1000 * (1 + lam.value("alpha_x") * 290) / (1 + et))
+    from engagent.rules import form_from_words as f
+    assert 'layup="[0/45/-45/90]s"' in f("What size should an Invar 42 tool be at 20 C for a 1000 mm long "
+                                          "quasi-isotropic CF/PEEK part consolidated at 310 C?")["request"]

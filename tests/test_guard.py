@@ -60,3 +60,19 @@ def test_auto_beam_check_only_for_the_textbook_layout():
     assert "hand_calcs" not in j
     j = build_analysis_job("beam", material="steel_generic", fix=["xmin"], forces=[["xmax", "0,0,-100"]], system="metric")
     assert j["hand_calcs"][0]["metric"] == "probe.xmax.displacement"
+
+
+def test_material_words_are_whole_words():
+    from engagent.guard import material_from_words as f
+    assert f("A plate 100 x 50 x 5 mm with 100 N on top") is None      # was PLA ('pla' in 'plate')
+    assert f("the absolute value") is None and f("as soon as possible, asap") is None
+    assert f("pla bracket") == "pla" and f("ABS housing") == "abs" and f("316L stainless") == "stainless_316l"
+    assert f("stainless 304") == "stainless_304" and f("Ti-6Al-4V") == "ti_6al4v"
+
+
+def test_materials_in_order_prefers_the_specific_grade():
+    from engagent.rules import materials_in_order as m
+    assert m("Invar 42 tool for a quasi-isotropic CF/PEEK part") == ["invar_42", "cf_peek_ud"]
+    assert m("a steel P20 tool and a CF/PEKK part") == ["tool_steel_p20", "cf_pekk_ud"]
+    assert m("H13 tool steel die") == ["tool_steel_h13"]
+    assert m("steel and aluminium bars") == ["steel_generic", "al_6061_t6"]

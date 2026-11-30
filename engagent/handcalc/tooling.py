@@ -66,21 +66,29 @@ def thermal_growth(L, tool=None, cte=None, T_room=20.0, T_process=180.0):
 
 @calc("tool.compensation", "Tool scale compensation: the room-temperature tool size that gives the part its size",
       {"L_part": "length", "tool": "text", "part": "text", "cte_tool": "cte", "cte_part": "cte",
-       "T_room": "temperature", "T_set": "temperature", "direction": "text"},
+       "T_room": "temperature", "T_set": "temperature", "direction": "text", "layup": "list"},
       {"L_tool": "length", "scale": "ratio", "tool_growth": "length", "part_shrink": "length",
        "mismatch_strain": "ratio", "error_if_uncompensated": "length"},
       ["the part takes the tool's size at T_set (gel / stress-free / consolidation temperature):",
        "L_part = L_tool (1 + e_tool) / (1 + e_part),  e = free strain T_room -> T_set",
        "L_tool = L_part (1 + e_part) / (1 + e_tool);  scale = L_tool / L_part",
-       "direction: 'fibre' uses the lamina's fibre CTE (cte1), else in-plane transverse (cte2) for UD"],
+       "direction: 'fibre' uses the lamina's fibre CTE (cte1), else in-plane transverse (cte2) for UD",
+       "layup given: the laminate's in-plane CTE along x (0 deg = along L_part) by classical laminate theory"],
       "Campbell, Manufacturing Processes for Advanced Composites (2004), ch. 3; ASM Handbook vol. 21, "
       "'Tooling for composites'")
 def compensation(L_part, tool=None, part=None, cte_tool=None, cte_part=None, T_room=20.0, T_set=180.0,
-                 direction="fibre"):
+                 direction="fibre", layup=None):
     et, _ = _strain(tool, cte_tool, T_room, T_set)
+    notes = tool_notes(tool, T_set)
+    if layup is not None and part and cte_part is None:          # the laminate's own in-plane expansion
+        from . import run
+        lam = run("composite.laminate", {"material": part, "layup": layup}, "metric")
+        key = "alpha_y" if str(direction).lower().startswith(("y", "trans", "90")) else "alpha_x"
+        cte_part = lam.value(key)
+        notes.append(f"Part CTE = laminate {key} {cte_part * 1e6:.3g} um/m/K for layup {layup} (CLT).")
+        part = None
     ep, _ = _strain(part, cte_part, T_room, T_set, fibre=str(direction).lower().startswith("fib"))
     L_tool = L_part * (1 + ep) / (1 + et)
-    notes = tool_notes(tool, T_set)
     if part and _mat(part).orthotropic:
         notes.append("Orthotropic part: a real laminate's in-plane CTE depends on the layup - use "
                      "composite.laminate for the laminate CTE and pass it as cte_part.")
