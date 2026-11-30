@@ -1,0 +1,11 @@
+{
+ "source": "Free expansion with the mean (secant) CTE 20-350 C = 7.2 um/m/K (Special Metals NILO 36 bulletin SMC-031); the room-temperature CTE would give 0.25 mm",
+ "expect": [
+  {
+   "metric": "max_displacement",
+   "expected": 1.188,
+   "unit": "mm",
+   "tol": 0.03
+  }
+ ]
+}

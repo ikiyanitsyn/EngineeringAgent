@@ -1,0 +1,11 @@
+{
+ "source": "Timoshenko, Analysis of bi-metal thermostats, J. Opt. Soc. Am. 11 (1925) 233; Invar 36 mean CTE from the Special Metals NILO 36 table",
+ "expect": [
+  {
+   "metric": "max_displacement",
+   "expected": 4.0050657749571,
+   "unit": "mm",
+   "tol": 0.06
+  }
+ ]
+}

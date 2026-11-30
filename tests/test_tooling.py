@@ -46,3 +46,30 @@ def test_heatup_power_tonnage_window():
     h = 10 + 0.9 * 5.670374e-8 * (Tm ** 2 + Ta ** 2) * (Tm + Ta)
     tau = 1600 * 1100 * 0.002 / (2 * h)
     assert w.value("window") == pytest.approx(tau * math.log(380 / 323), rel=1e-6)
+
+
+def test_tooling_questions_in_plain_english():
+    from engagent.rules import form_from_words as f
+    assert f("What size should an aluminium 6061 tool be at room temperature (20 C) for a 1000 mm long CF/PEEK "
+             "part consolidated at 310 C?")["request"] == \
+        "ea calc tool.compensation L_part=1000 tool=al_6061_t6 part=cf_peek_ud T_room=20 T_set=310"
+    assert f("How much does a 2000 mm long Invar 36 tool grow from 20 C to 180 C?")["request"] == \
+        "ea calc tool.thermal_growth L=2000 tool=invar_36 T_room=20 T_process=180"
+    assert f("What press tonnage do I need to stamp form a 600 x 400 mm part at 20 bar?")["request"] == \
+        'ea calc press.tonnage p="2 MPa" L=600 b=400'
+    assert "stamp.transfer_window thickness=2 material=cf_peek_ud T_oven=400 T_min=343" in f(
+        "Stamp forming a 2 mm thick CF/PEEK blank: it leaves the oven at 400 C and must reach the press above "
+        "343 C. How long is my transfer window?")["request"]
+
+
+def test_invar_table_and_limits():
+    from engagent import materials as M
+    m = M.get("invar_36")
+    assert M.thermal_strain(m, 20, 350) == pytest.approx(7.2e-6 * 330)            # NILO 36 table
+    assert M.thermal_strain(m, 20, 180) == pytest.approx(2.36e-6 * 160)           # interpolated 150..200
+    assert M.thermal_strain(M.get("steel_generic"), 20, 120) == pytest.approx(12e-6 * 100)   # no table
+    r = handcalc.run("tool.compensation", {"L_part": 1000, "tool": "al_6061_t6", "part": "cf_peek_ud",
+                                           "T_set": 310}, "metric")
+    assert any("200 C" in n for n in r.notes)                                     # aluminium past its limit
+    from engagent.guard import material_from_words as w
+    assert w("invar 38 tool") is None and w("Kovar") == "kovar" and w("CF/PEEK") == "cf_peek_ud"

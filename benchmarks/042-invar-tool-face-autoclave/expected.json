@@ -1,0 +1,11 @@
+{
+ "source": "Roark's Formulas, Table 11.4 case 8a (all edges clamped, uniform pressure, a/b = 1: alpha = 0.0138); E 140 GPa (Special Metals NILO 36); thin-plate theory - the 10 mm face adds a little shear",
+ "expect": [
+  {
+   "metric": "max_displacement",
+   "expected": 0.5588999999999998,
+   "unit": "mm",
+   "tol": 0.08
+  }
+ ]
+}

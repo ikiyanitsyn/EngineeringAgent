@@ -19,6 +19,24 @@ def _mat(key):
     return materials.get(str(key))
 
 
+TOOL_LIMIT_C = {"al_6061_t6": 200, "al_7075_t6": 150, "al_mic6": 200, "al_5052_h32": 150}   # usual practice
+
+
+def tool_notes(key, T) -> list[str]:
+    """Warnings when a tool material is used beyond its usual temperature (and Invar past its inflection)."""
+    if not key:
+        return []
+    m = _mat(key)
+    lim = m.get("T_max_service") or TOOL_LIMIT_C.get(m.key)
+    out = []
+    if lim is not None and T > lim + 1e-9:
+        out.append(f"{m.name} is normally used to about {lim:g} C; {T:g} C is beyond that (strength / stability) - "
+                   "choose a tool material for this temperature (steel, Invar 42, nickel) or confirm with the supplier.")
+    if m.key == "invar_36" and T > 220:
+        out.append("Invar 36 is past its inflection (~220 C): its expansion is no longer low (the table is used).")
+    return out
+
+
 def _strain(key, cte, T0, T1, fibre=False):
     """Free thermal strain T0 -> T1 of a library material (table-aware) or a constant CTE."""
     if key:
@@ -43,7 +61,7 @@ def _strain(key, cte, T0, T1, fibre=False):
       "Campbell, Manufacturing Processes for Advanced Composites, ch. 3 (tooling)")
 def thermal_growth(L, tool=None, cte=None, T_room=20.0, T_process=180.0):
     e, a = _strain(tool, cte, T_room, T_process)
-    return {"growth": e * L, "strain": e, "cte_mean": a}
+    return {"growth": e * L, "strain": e, "cte_mean": a}, tool_notes(tool, T_process)
 
 
 @calc("tool.compensation", "Tool scale compensation: the room-temperature tool size that gives the part its size",
@@ -62,7 +80,7 @@ def compensation(L_part, tool=None, part=None, cte_tool=None, cte_part=None, T_r
     et, _ = _strain(tool, cte_tool, T_room, T_set)
     ep, _ = _strain(part, cte_part, T_room, T_set, fibre=str(direction).lower().startswith("fib"))
     L_tool = L_part * (1 + ep) / (1 + et)
-    notes = []
+    notes = tool_notes(tool, T_set)
     if part and _mat(part).orthotropic:
         notes.append("Orthotropic part: a real laminate's in-plane CTE depends on the layup - use "
                      "composite.laminate for the laminate CTE and pass it as cte_part.")

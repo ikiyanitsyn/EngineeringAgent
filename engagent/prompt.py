@@ -60,7 +60,11 @@ ea analyze <last|template> [name=value ...] -m MATERIAL [supports] [loads] [opti
              beam.fixed_fixed_center_load P L E b h | torsion.round_shaft T L D (G or E nu) -> twist |
              pressure.thick_cylinder p ri ro closed_ends(true|false) -> von_mises_inner | kt.plate_hole_tension P w d t -> peak_stress |
              thermal.fin_straight k h P(perimeter) A L T_base T_ambient -> T_tip | thermal.free_expansion L cte dT | thermal.restrained_bar E cte dT |
-             thermal.lumped_transient | plate.circular_uniform | plate.rectangular_uniform
+             thermal.lumped_transient | plate.circular_uniform | plate.rectangular_uniform |
+             tooling: tool.thermal_growth L tool T_process | tool.compensation L_part tool part T_set |
+             tool.bimetal_strip t1 t2 mat1 mat2 dT L | tool.lumped_ramp | press.tonnage p A | stamp.transfer_window
+             (tooling alloys invar_36 / invar_42 / kovar / H13: give material=KEY T0=START to free_expansion and
+             restrained_bar - their CTE rises with temperature, e.g. Invar 36 x5 at 350 C)
              (use only these names; `ea calc` lists all of them and `ea calc NAME --help-calc` their inputs)
 ea calc <name> key=value ...        hand calculation (e.g. beam.cantilever_end_load P=100 L=100 E=210GPa b=10 h=10)
 ea gdt fit 25 H7/g6 | ea gdt hole M6 --joint fixed | ea gdt general 120 m

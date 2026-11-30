@@ -9,8 +9,12 @@ description: Analysis for thermoplastic composite manufacturing and design - lam
 
 Laminae: `cf_peek_ud`, `cf_pekk_ud`, `cf_lmpaek_ud`, `cf_pps_fabric`, `gf_pp_ud`
 (axes: 1 fibre, 2 transverse, 3 through-thickness). Neat polymers: `peek`, `pekk`,
-`lmpaek`, `pps`, `pei`, `pp`. Tooling: `invar_36`, `tool_steel_p20`, `al_mic6`,
-`steel_s355`. Each lamina carries Tg, Tm, process temperature and a stress-free
+`lmpaek`, `pps`, `pei`, `pp`. Tooling: `invar_36`, `invar_42`, `super_invar_32_5`, `kovar`,
+`tool_steel_p20`, `tool_steel_h13`, `al_6061_t6`, `al_mic6`, `nickel_electroformed`, `hextool_m61`
+(mean-CTE tables from data sheets - Invar 36 expands 5x more at 350 C than at room temperature).
+**Tool design and metal-tool analysis: read `docs/composite-tooling.md` first** (tool growth and
+compensation, heat-up lag and heater power, press tonnage, bonded dissimilar materials, stamp-forming
+transfer window, process windows with sources). Each lamina carries Tg, Tm, process temperature and a stress-free
 temperature (about the crystallisation peak). Values are typical; ask the user for the
 supplier data sheet values and override:
 `{"base": "cf_peek_ud", "E1": "142 GPa", "cte2": 30}`.

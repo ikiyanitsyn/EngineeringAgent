@@ -966,6 +966,9 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
     t = re.sub(r"(\d(?:\.\d+)?)(\s*(?:mm|cm|in)?)\s+by\s+(?=\d)", r"\1\2 x ", t)     # "100 mm by 50 mm"
     t = re.sub(r"(?<![\d./])(\d+)\s*/\s*(\d+)(?=\s*(?:in\b|inch|\"))",            # "1/2 inch" -> "0.5 inch"
                lambda m: f"{int(m.group(1)) / int(m.group(2)):g}", t)
+    tooling = _tooling_calc(user_text, t)
+    if tooling:
+        return tooling
     if analysis_intent(user_text):
         joined = _bonded_layers(user_text, t) or _joined_bars(user_text, t)
         if joined:
@@ -987,6 +990,10 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
         return None
     whole = " " + (first or user_text).lower() + " "
     customs = {m.group(0) for m in re.finditer(CUSTOM_RX, whole)}
+    if re.search(r"\b(?:between|on|by|across|over)\s+(?:the\s+|its\s+)?(?:egg[- ]?crate\s+|support\s+)?ribs\b"
+                 r"|\bribs\s+(?:that\s+|which\s+)?(?:hold|support|carry|clamp)", whole):
+        customs.discard("ribs")                          # ribs that SUPPORT the part, not a feature on it
+        customs.discard("rib")
     hex_spacer = tmpl == "standoff" and customs and all(c.startswith("hex") for c in customs) and \
         re.search(r"across\s*(?:the\s*)?flats|\bA/?F\b", whole, re.I)
     if customs and not hex_spacer:
@@ -1138,6 +1145,82 @@ def _frequency(t: str, form: dict) -> dict | None:
                 + ("the end is held fully" if kind == "fixed_fixed" else "the end face is held vertically only, "
                    "free to rotate") + ". First bending mode checked against Euler-Bernoulli beam theory._")
     return {"action": "raw", "request": req, "plan": plan}
+
+
+def _tooling_calc(user_text: str, t: str) -> dict | None:
+    """Tooling questions answered by a hand calculation alone: tool compensation, tool growth, press tonnage,
+    stamp-forming transfer window (docs/composite-tooling.md)."""
+    from .guard import material_from_words
+    temps = [(float(v), u) for v, u in re.findall(TEMP_RX, t)]
+    temps_c = [v if u == "c" else (v - 32) * 5 / 9 for v, u in temps]
+    mats = materials_in_order(user_text)
+    tooling = {"invar_36", "invar_42", "super_invar_32_5", "kovar", "tool_steel_p20", "tool_steel_h13",
+               "al_6061_t6", "al_mic6", "al_7075_t6", "nickel_electroformed", "hextool_m61", "steel_generic",
+               "stainless_304"}
+    # 1. press tonnage
+    if re.search(r"\b(tonnage|press force|how many tons?|tonnes? of force|press capacity|what press)\b", t):
+        pr = re.findall(PRESSURE_RX, t)
+        two = re.search(NUM + LEN_UNIT + r"\s*[x×*]\s*" + NUM + LEN_UNIT, t)
+        if len(pr) == 1 and two:
+            from .structured import TO_MPA
+            p = float(pr[0][0]) * TO_MPA[{"mpa": "MPa", "kpa": "kPa", "bar": "bar", "psi": "psi"}[pr[0][1]]]
+            g = two.groups()
+            a, b = _mm(float(g[0]), g[1] or g[3]), _mm(float(g[2]), g[3] or g[1])
+            return {"action": "raw", "request": f'ea calc press.tonnage p="{p:g} MPa" L={a:g} b={b:g}',
+                    "derived": [p, a, b], "plan": "_Press force = pressure x projected area._"}
+    # 2. stamp-forming transfer window
+    if re.search(r"\b(transfer|stamp[- ]?form\w*|thermoform\w*)\b", t) and re.search(r"\b(how long|time|window|seconds)\b", t):
+        th = re.search(NUM + r"\s*mm\s*(?:thick|blank|laminate)", t)
+        mat = next((m for m in mats if m not in tooling), None)
+        if th and mat and len(temps_c) >= 2:
+            T_oven = max(temps_c)
+            T_min = sorted(temps_c)[-2]
+            return {"action": "raw", "request": f"ea calc stamp.transfer_window thickness={float(th.group(1)):g} "
+                                                f"material={mat} T_oven={T_oven:g} T_min={T_min:g}",
+                    "derived": [T_oven, T_min],
+                    "plan": "_The blank cools by convection and radiation from both faces between the oven and the "
+                            "press: the time until it reaches the forming minimum (lumped, thin blank)._"}
+    if not re.search(r"\btool(?:ing)?\b|\bmou?ld\b", t) or len(temps_c) < 1:
+        return None
+    tool = next((m for m in mats if m in tooling), None)
+    unit = r"\s*(mm|cm|m|in|inch|inches|ft|feet|\")"              # a length must carry a unit here ("6061 tool")
+    L = re.search(NUM + unit + r"\s*(?:long|length|part|tool|mou?ld)\b", t) or \
+        re.search(r"\b(?:length|long)\s*(?:of)?\s*" + NUM + unit, t)
+    if not tool or not L:
+        return None
+    Lv = _mm(float(L.group(1)), L.group(2))
+    T_room = min(temps_c) if len(temps_c) >= 2 else 20.0
+    T_hot = max(temps_c)
+    # 3. tool compensation: what size must the tool be for the part
+    if re.search(r"\b(compensat\w*|what size|how (?:big|long|large) (?:should|must) the tool|tool (?:size|length|dimension)|"
+                 r"scale (?:the )?tool|oversize|undersize)\b", t):
+        part = next((m for m in mats if m != tool), None)
+        pc = re.search(r"(?:part|laminate)[^.;]{0,40}?cte\s*(?:of|=|:)?\s*" + NUM, t) or \
+            re.search(r"cte\s*(?:of|=|:)?\s*" + NUM + r"[^.;]{0,30}(?:part|laminate)", t)
+        if part:
+            pspec = f"part={part}"
+        elif pc:
+            pspec = f'cte_part="{float(pc.group(1)):g} um/m/K"'
+        else:
+            return None
+        return {"action": "raw", "request": f"ea calc tool.compensation L_part={Lv:g} tool={tool} {pspec} "
+                                            f"T_room={T_room:g} T_set={T_hot:g}",
+                "derived": [Lv, T_room, T_hot],
+                "plan": f"_The part takes the tool's size at {T_hot:g} C (its set temperature), then shrinks with its "
+                        f"own expansion: the room-temperature tool size that gives the part its size._"}
+    # 4. tool growth
+    if re.search(r"\b(grow\w*|expand\w*|expansion|get bigger)\b", t) and not analysis_intent_fea(t):
+        return {"action": "raw", "request": f"ea calc tool.thermal_growth L={Lv:g} tool={tool} T_room={T_room:g} "
+                                            f"T_process={T_hot:g}",
+                "derived": [Lv, T_room, T_hot],
+                "plan": "_Free growth with the tool alloy's mean expansion over that temperature range (data-sheet "
+                        "table)._"}
+    return None
+
+
+def analysis_intent_fea(t: str) -> bool:
+    """Words that ask for FEA rather than a number from a formula (stress field, a part with supports)."""
+    return bool(re.search(r"\b(fea|finite element|stress|against a wall|held|clamped|fixed|bolted)\b", t))
 
 
 def _bonded_layers(user_text: str, t: str) -> dict | None:

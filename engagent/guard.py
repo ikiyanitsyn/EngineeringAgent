@@ -265,6 +265,13 @@ MATERIAL_MAP = [
     (("petg", "pet-g"), "petg"), ((" pla",), "pla"), ((" abs",), "abs"), ((" asa",), "asa"),
     (("carbon fibre nylon", "carbon fiber nylon", "cf nylon", "nylon-cf", "nylon cf", "pa6-cf", "pa6 cf", "pa6cf",
       "carbon-fibre nylon", "carbon-fiber nylon", "carbon filled nylon"), "pa6_cf_fdm"),
+    (("cf/peek", "cf-peek", "cf peek", "carbon/peek", "carbon fibre peek", "carbon fiber peek", "apc-2", "apc2",
+      "tc1200"), "cf_peek_ud"),
+    (("cf/pekk", "cf-pekk", "carbon/pekk", "carbon fibre pekk", "carbon fiber pekk", "tc1320"), "cf_pekk_ud"),
+    (("lm-paek", "lmpaek", "lm paek", "tc1225"), "cf_lmpaek_ud"),
+    (("cf/pps", "cf-pps", "carbon/pps", "carbon fibre pps", "carbon fiber pps", "tc1100"), "cf_pps_fabric"),
+    (("gf/pp", "gf-pp", "glass/pp", "glass fibre polypropylene", "glass fiber polypropylene", "twintex",
+      "tepex"), "gf_pp_ud"),
     (("pa12", "nylon"), "pa12_sls"), (("polycarbonate",), "pc"), (("peek",), "peek"), (("pekk",), "pekk"),
     (("ultem", " pei"), "pei"), (("polypropylene",), "pp"),
 ]
