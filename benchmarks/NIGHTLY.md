@@ -1,5 +1,32 @@
 # Nightly improvement runs
 
+## 2026-11-30 -> 12-01 (owner: "tool design and metallic tool analysis for consolidation of thermosets and
+thermoplastics ... come up with at least 5 more categories ... quality of life improvements")
+
+### Composite tooling (new stage, owner asked)
+Research (data sheets and open papers, every value sourced in docs/composite-tooling.md):
+- Tool materials with mean-CTE tables (library + FEA *EXPANSION table): Invar 36 (1.5 -> 8.4 um/m/K from 100 to
+  400 C), Invar 42, Super Invar 32-5 (only to 95 C - flagged), Kovar, P20, H13, 6061 / MIC-6, electroformed nickel
+  (proxy - flagged), HexTool M61. 'Invar 38' is not an alloy we can find: Invar 39 exists, no data -> the agent asks.
+- Process windows: 8552, M90, M92 epoxies; 5250-5 BMI (NCAMP); CF/PEEK TC1200, CF/LM-PAEK TC1225 (NCAMP),
+  CF/PPS TC1100; stamp forming (blank, transfer <= 5 s, tool temperature, pressure); autoclave h mean 65 W/m2K
+  (SAMPE 2020, 45,612 traces).
+Six categories of calculation, each checked against an independent number or FEA:
+1. Tool growth with temperature-dependent CTE (tool.thermal_growth; free_expansion / restrained_bar material=)
+2. Tool compensation for the part size (tool.compensation) + service-limit warnings
+3. Tool heat-up lag in a ramping autoclave (tool.lumped_ramp - FEA exact) and heater power
+4. Process loads: press tonnage; tool face between egg-crate ribs under autoclave pressure (Roark, FEA 2.3 %)
+5. Dissimilar materials: two members joined at the ends; bonded / clad strip (Timoshenko; FEA rule 1.0 %)
+6. Stamp forming transfer window (convection + radiation; FEA with nonlinear radiation 2 % - conservative)
+Plain-English rules for all of them; CF/PEEK-type names map to the laminae. Benchmarks 040-042 PASS.
+Found on the way: in a job file 'temperature_change' is the FINAL temperature (an 80 C rise read as 100 C made a
+21 % 'error') - documented; 'ribs' that support a panel are not a custom feature.
+
+### Quality of life
+- `ea "plain English"` (no 'ask'), `ea jobs`, `ea last [--open]`, forgiving material names (-m 6061, invar,
+  'stainless 304'); failed mesh requests leave no empty job folder.
+
+
 ## 2026-11-30 (owner: "Approved meshy and thingiverse proposal. Continue training the system and testing")
 
 ### Mesh parts (approved proposal, built)

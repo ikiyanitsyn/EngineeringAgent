@@ -67,7 +67,12 @@ CompositesWorld 2025; Tepex dynalite processing guide.
   the room-temperature CTE would give 0.25 mm).
 - **Two bonded materials heated** (bimetal strip, an Invar face on an aluminium back): benchmark 040, 1.0 %
   from Timoshenko. The rule builds two tied parts held at three points so they can expand freely.
-- **Tool face under autoclave pressure:** benchmark 042 (Roark clamped plate).
+- **Tool face under autoclave pressure:** benchmark 042 (Roark clamped plate), 2.3 %.
+- **Heat-up lag** (`tool.lumped_ramp`): transient FEA of a 10 mm aluminium plate, h 65 W/m2K, air ramp 2 C/min:
+  core 53.8 C at 20 min = the formula's 53.8 C (lag 6.2 K).
+- **Stamp-forming window** (`stamp.transfer_window`): transient FEA of a 2 mm CF/PEEK blank with convection and
+  true (nonlinear) radiation: 8.59 s to fall from 400 to 343 C vs 8.41 s by the formula (2 %, linearised
+  radiation) - so the formula is slightly conservative.
 
 ## 5. Design rules of thumb (sourced)
 

@@ -40,13 +40,19 @@ a local text-to-3D model) has to run while Qwen is off.
   sources: THINGIVERSE_TOKEN (free), MESHY_API_KEY (paid credits); local Hunyuan3D-2 = pictures only.
 - Scheduled check-ins (8 pm / 6 am) are paused at the owner's request; the subscription ends Dec 1.
 
+- 12-01: composite TOOLING stage started (owner asked): tooling alloys with CTE-vs-temperature tables, six
+  calculation categories (growth, compensation, heat-up / heater power, press / autoclave loads, dissimilar
+  materials, stamp-forming window), benchmarks 040-042; guide `docs/composite-tooling.md`. Quality of life:
+  `ea "..."`, `ea jobs`, `ea last`.
+
 ## Open items
 1. Owner tests: OpenCode + Qwen on the PC and laptop (`.\ea.cmd opencode`), a file dragged into an issue,
    and a free claude.ai chat with the prompt sheet.
 2. Mesh route: verify Thingiverse against the live API with the owner's token (field names unverified: the
    developer pages refuse automated reads) and Meshy with a real key; optional "3D mode" in the owner's
    Qwen launcher to run Hunyuan3D-2 locally (`docs/LOCAL-AI-OPENCODE.md` section 11).
-3. Composites stage (later; ask the owner for current work first).
+3. Composites / tooling: next - spring-in benchmark (Radford, Kappel thesis worked numbers), Invar weld /
+   thermal-cycling guidance (no open data found), laminate CTE into tool.compensation automatically.
 
 ## Next steps for an AI picking this up
 Run `./ea doctor` (setup: `bash scripts/setup.sh`). Then run `./ea bench --only <case>` for anything you
