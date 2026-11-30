@@ -15,6 +15,14 @@
 - Issue bot: a mesh in inbox/ or a zipped attachment -> `ea make` with size / flat base / magnet / material
   read from the words, no model needed.
 - Thingiverse and Meshy adapters tested against fake services only (no keys here).
+- Live issue-bot run (workflow run 46331529160): the scan request -> jobs/55-bunny-scan, 60 mm tall,
+  watertight, report + STL + 3MF committed, no AI model. Case 039 added (PASS).
+- Probe round 6 (rods): 'brass rod 8 mm diameter' asked for a section it was given; fixing it exposed a silent
+  error - the round section was dropped and an 8 x 8 mm SQUARE bar was built and checked (1.02 instead of
+  1.73 mm). Fixed; rules that only know rectangles hand round rods to the model.
+- 'find ... on Thingiverse' -> ea find. Bot workflow takes optional THINGIVERSE_TOKEN / MESHY_API_KEY secrets.
+- Full rules run after everything: 32 / 39 PASS - every rules case; the 7 errors are the model cases (no model
+  reachable here; Gemini 6 / 7 on 11-29). Tests 191 -> 207.
 
 
 ## 2026-11-29 (owner: "Run as much analysis and improvement as you can with the remaining usage credits")
