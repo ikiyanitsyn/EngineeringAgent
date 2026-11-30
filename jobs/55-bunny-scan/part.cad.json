@@ -1,0 +1,37 @@
+{
+ "valid": true,
+ "solids": 1,
+ "faces": 170446,
+ "volume": 48207.29894983196,
+ "area": 9176.842629900946,
+ "bbox_min": [
+  -30.91579246520996,
+  -23.93654441833496,
+  0.0
+ ],
+ "bbox_max": [
+  30.91579246520996,
+  23.93654441833496,
+  60.0
+ ],
+ "bbox_size": [
+  61.83158493041992,
+  47.87308883666992,
+  60.0
+ ],
+ "cylinder_diameters": [],
+ "source": "mesh",
+ "files": [
+  "/home/runner/work/EngineeringAgent/EngineeringAgent/jobs/55-bunny-scan/part.stl"
+ ],
+ "steps": [
+  "turned so the file's y axis points up",
+  "imported bunny-scan.ply: 16,301 triangles, 0.156 x 0.121 x 0.153 mm",
+  "removed 87 degenerate / duplicate triangles",
+  "capped 107 open hole(s) in the surface (e.g. an open bottom of a scan); dropped 335 triangles on edges shared by 3+ faces",
+  "the surface was open or self-intersecting: rebuilt as a closed solid from a 0.000972 mm voxel model (details finer than that are smoothed; gaps up to about 0.00194 mm were bridged)",
+  "scaled by 388.5 to fit any x any x 60 mm",
+  "cut 1 mm off the bottom for a flat base",
+  "pocket 10.2 mm wide, 3.2 mm deep in the bottom at (0, 0)"
+ ]
+}

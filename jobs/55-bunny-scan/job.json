@@ -1,0 +1,23 @@
+{
+ "name": "55-bunny-scan",
+ "units": "metric",
+ "title": "bunny-scan.ply (from a mesh)",
+ "geometry": {
+  "mesh": "bunny-scan.ply",
+  "steps": [
+   "turned so the file's y axis points up",
+   "imported bunny-scan.ply: 16,301 triangles, 0.156 x 0.121 x 0.153 mm",
+   "removed 87 degenerate / duplicate triangles",
+   "capped 107 open hole(s) in the surface (e.g. an open bottom of a scan); dropped 335 triangles on edges shared by 3+ faces",
+   "the surface was open or self-intersecting: rebuilt as a closed solid from a 0.000972 mm voxel model (details finer than that are smoothed; gaps up to about 0.00194 mm were bridged)",
+   "scaled by 388.5 to fit any x any x 60 mm",
+   "cut 1 mm off the bottom for a flat base",
+   "pocket 10.2 mm wide, 3.2 mm deep in the bottom at (0, 0)"
+  ]
+ },
+ "description": "Made from a mesh (no parametric model): sizes are as scaled, not toleranced. For printed, non-critical parts.",
+ "print": {
+  "process": "fdm",
+  "material": "pla"
+ }
+}
