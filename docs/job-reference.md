@@ -107,7 +107,7 @@ error that tells you to run `./ea cad faces`.
     {"type": "moment", "on": "end", "value": [0, 12, 0]}           // moment vector about the face centroid
     {"type": "gravity", "g": [0, 0, -1]}                           // in g; needs density
     {"type": "centrifugal", "rpm": 3000, "point": [0, 0, 0], "axis": [0, 0, 1]}
-    {"type": "temperature_change", "value": 150}                   // thermal_stress: uniform final temperature
+    {"type": "temperature_change", "value": 150}                   // thermal_stress: the FINAL uniform temperature (not the change!)
     {"type": "heat_power", "on": "chip", "value": 15}
     {"type": "heat_flux", "on": "face", "value": 5000}
     {"type": "heat_generation", "value": 200000, "part": "coil"}

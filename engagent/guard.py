@@ -33,7 +33,9 @@ WORDS = {
     "pc": ("polycarbonate", " pc"), "resin": ("resin", "sla"),
     "peek": ("peek",), "pekk": ("pekk",), "lmpaek": ("paek",), "pps": ("pps",), "pei": ("pei", "ultem"),
     "pp": ("polypropylene", " pp"), "cf_": ("carbon", "cf/", "cfrp", "composite", "laminate"),
-    "gf_": ("glass", "gf/", "gfrp"), "invar": ("invar",), "tool_steel": ("tool steel", "p20"),
+    "gf_": ("glass", "gf/", "gfrp"), "invar": ("invar",), "tool_steel": ("tool steel", "p20", "h13"),
+    "kovar": ("kovar", "nilo k"), "super_invar": ("super invar", "32-5"), "nickel": ("nickel",),
+    "hextool": ("hextool", "m61"),
 }
 LOAD_FLAGS = {"--force": "force", "--pressure": "pressure", "--moment": "moment", "--heat": "heat",
               "--temp": "temperature", "--convect": "convection", "--dT": "temperature", "--gravity": "gravity"}
@@ -248,7 +250,14 @@ def retry_hint(missing: list[str], user_text: str) -> str:
 MATERIAL_MAP = [
     (("stainless", "304", "inox"), "stainless_304"), (("316",), "stainless_316l"),
     (("s355",), "steel_s355"), (("s235",), "steel_s235"), (("a36",), "steel_a36"), (("4140",), "steel_4140_qt"),
-    (("1045",), "steel_1045"), (("tool steel", "p20"), "tool_steel_p20"), (("invar",), "invar_36"),
+    (("1045",), "steel_1045"), (("h13", "1.2344", "hot work tool steel", "hot-work tool steel"), "tool_steel_h13"),
+    (("tool steel", "p20"), "tool_steel_p20"),
+    (("super invar", "superinvar", "32-5"), "super_invar_32_5"),
+    (("invar 42", "invar42", "nilo 42", "alloy 42", "ni42", "pernifer 40"), "invar_42"),
+    (("kovar", "nilo k", "f15 alloy"), "kovar"),
+    (("electroformed nickel", "nickel shell", "electroformed", "nickel tool"), "nickel_electroformed"),
+    (("hextool", "m61", "bmi tool"), "hextool_m61"),
+    (("invar 36", "invar36", "nilo 36", "pernifer 36", "invar"), "invar_36"),
     (("mild steel", "carbon steel", "structural steel", "steel"), "steel_generic"),
     (("7075",), "al_7075_t6"), (("5052",), "al_5052_h32"),
     (("6061", "aluminium", "aluminum", "alu "), "al_6061_t6"),
@@ -274,6 +283,8 @@ def material_from_words(user_text: str) -> str | None:
     if filled and re.search(r"polycarbonate|\bpc\b|\babs\b|\basa\b|\bpla\b|\bpetg\b", t) and \
             not re.search(r"\bpa6\b|nylon", t):
         return None          # a filled grade we have no data for: never the unfilled values (3-4x too soft)
+    if re.search(r"\binvar\s*-?\s*(?:38|39)\b|\ble\s*39\b|\bimphy n39\b", t):
+        return None          # Invar 39 (Carpenter LE39 / Imphy N39): no table in the library - ask, never Invar 36
     for words, key in MATERIAL_MAP:
         if any(w in t for w in words):
             return key

@@ -187,12 +187,26 @@ def von_mises(sx=0.0, sy=0.0, sz=0.0, txy=0.0, tyz=0.0, tzx=0.0, yield_strength=
     return out
 
 
+def _table_cte(cte, material, T0, dT):
+    """The mean CTE over T0 -> T0 + dT from a library material's table (tooling alloys), else cte as given."""
+    if material:
+        from .. import materials
+        m = materials.get(str(material))
+        if m.meta.get("cte_mean") or cte is None:
+            return materials.thermal_strain(m, T0, T0 + dT) / dT
+    if cte is None:
+        raise ValueError("give cte, or material=<library key>")
+    return cte
+
+
 @calc("thermal.restrained_bar", "Fully restrained bar under a uniform temperature change",
-      {"E": "pressure", "cte": "cte", "dT": "temp_delta", "A": "area"},
+      {"E": "pressure", "cte": "cte", "dT": "temp_delta", "A": "area", "material": "text", "T0": "temperature"},
       {"stress": "pressure", "force": "force", "free_strain": "ratio"},
-      ["sigma = -E alpha dT (compressive for heating)", "F = sigma A"],
+      ["sigma = -E alpha dT (compressive for heating)", "F = sigma A",
+       "material=<key>: alpha = mean CTE over T0 -> T0 + dT from its table (e.g. Invar above 200 C)"],
       "Shigley's Mechanical Engineering Design, 10th ed., Eq. 3-61")
-def restrained_bar(E, cte, dT, A=None):
+def restrained_bar(E, dT, cte=None, A=None, material=None, T0=20.0):
+    cte = _table_cte(cte, material, T0, dT)
     s = -E * cte * dT
     out = {"stress": s, "free_strain": cte * dT}
     if A:
@@ -201,7 +215,10 @@ def restrained_bar(E, cte, dT, A=None):
 
 
 @calc("thermal.free_expansion", "Free thermal expansion of a length",
-      {"L": "length", "cte": "cte", "dT": "temp_delta"}, {"growth": "length", "strain": "ratio"},
-      ["delta = alpha L dT"], "Shigley's Mechanical Engineering Design, 10th ed., Eq. 3-60")
-def free_expansion(L, cte, dT):
+      {"L": "length", "cte": "cte", "dT": "temp_delta", "material": "text", "T0": "temperature"},
+      {"growth": "length", "strain": "ratio"},
+      ["delta = alpha L dT", "material=<key>: alpha = mean CTE over T0 -> T0 + dT from its table"],
+      "Shigley's Mechanical Engineering Design, 10th ed., Eq. 3-60")
+def free_expansion(L, dT, cte=None, material=None, T0=20.0):
+    cte = _table_cte(cte, material, T0, dT)
     return {"growth": cte * L * dT, "strain": cte * dT}

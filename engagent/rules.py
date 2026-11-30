@@ -671,10 +671,12 @@ def _free_expansion(t: str) -> dict | None:
     T0, T1 = c(*temps[0]), c(*temps[1])
     L, W, H = tri
     from . import materials
-    cte = materials.get(mat).props.get("cte") * 1e6
+    mm_ = materials.get(mat)
+    cte = mm_.props.get("cte") * 1e6
+    expansion = (f"material={mat} T0={T0:g}" if mm_.meta.get("cte_mean") else f"cte={cte:g}")   # table: Invar etc.
     req = (f'ea make beam length={L:g} width={W:g} height={H:g} --name "bar"\n'
            f'ea analyze last -a thermal_stress -m {mat} --slide xmin x --fix point:0,0,0 --slide point:0,{W / 2:g},0 z '
-           f'--t0 {T0:g} --dT {T1:g} --check "thermal.free_expansion L={L:g} cte={cte:g} dT={T1 - T0:g} '
+           f'--t0 {T0:g} --dT {T1:g} --check "thermal.free_expansion L={L:g} {expansion} dT={T1 - T0:g} '
            f'-> growth@max_displacement tol=0.03"')
     return {"action": "raw", "request": req,
             "plan": "_The bar rests against the wall at one end (held only along its length there, plus two points "
@@ -965,7 +967,7 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
     t = re.sub(r"(?<![\d./])(\d+)\s*/\s*(\d+)(?=\s*(?:in\b|inch|\"))",            # "1/2 inch" -> "0.5 inch"
                lambda m: f"{int(m.group(1)) / int(m.group(2)):g}", t)
     if analysis_intent(user_text):
-        joined = _joined_bars(user_text, t)
+        joined = _bonded_layers(user_text, t) or _joined_bars(user_text, t)
         if joined:
             return joined
     _mo = material_from_words(user_text)
@@ -1083,8 +1085,9 @@ def _restrained_heating(t: str, form: dict) -> dict | None:
     req = (f'ea make beam length={L:g} {shape} --name "restrained bar"\n'
            f'ea analyze last -m {mat} -a thermal_stress --slide xmin x --slide xmax x '
            f'--fix point:0,0,0 --fix point:{L:g},0,0 --slide point:0,{b:g},0 z --t0 {t0:g} --dT {t1:g} '
-           f'--check "thermal.restrained_bar E={mm.get("E"):g}MPa cte={mm.get("cte") * 1e6:g} dT={t1 - t0:g} '
-           f'-> stress@max_von_mises tol=0.03"')
+           f'--check "thermal.restrained_bar E={mm.get("E"):g}MPa '
+           + (f"material={mat} T0={t0:g}" if mm.meta.get("cte_mean") else f"cte={mm.get('cte') * 1e6:g}")
+           + f' dT={t1 - t0:g} -> stress@max_von_mises tol=0.03"')
     return {"action": "raw", "request": req,
             "plan": f"_Held at both ends and heated from {t0:g} to {t1:g} degC: the bar cannot grow, so it is "
                     f"squeezed; checked against sigma = E alpha dT._"}
@@ -1135,6 +1138,69 @@ def _frequency(t: str, form: dict) -> dict | None:
                 + ("the end is held fully" if kind == "fixed_fixed" else "the end face is held vertically only, "
                    "free to rotate") + ". First bending mode checked against Euler-Bernoulli beam theory._")
     return {"action": "raw", "request": req, "plan": plan}
+
+
+def _bonded_layers(user_text: str, t: str) -> dict | None:
+    """Two bonded layers of different materials heated evenly (bimetal strip, an Invar face on an aluminium
+    back, a clad plate): bending from the expansion mismatch, checked against Timoshenko (1925)."""
+    import json
+    if not re.search(r"\b(bonded|bimetal|bi-metal|clad|glued|brazed|laminated|two[- ]layer|layered|joined face to face)\b", t):
+        return None
+    mats = materials_in_order(user_text)
+    if len(mats) != 2:
+        return None
+    from .guard import material_from_words
+    layers = []
+    for m in re.finditer(r"(\d+(?:\.\d+)?)\s*mm\s+(?:thick\s+)?(?:layer\s+of\s+|of\s+|sheet\s+of\s+)?"
+                         r"([a-z0-9][\w.-]*(?:\s+[a-z0-9][\w.-]*){0,2})", t):
+        key = material_from_words(m.group(2))
+        if key in mats and key not in [k for k, _ in layers]:
+            layers.append((key, float(m.group(1))))
+    if len(layers) != 2:
+        return None
+    L = re.search(NUM + r"\s*mm\s*long", t)
+    W = re.search(NUM + r"\s*mm\s*wide", t)
+    if not (L and W):
+        return None
+    rise = re.search(r"(?:heated|warmed|cooled|chilled)\s+(?:evenly\s+|uniformly\s+)?by\s+" + NUM + r"\s*(?:°\s*|deg(?:rees?)?\s*)?[ck]\b", t)
+    span = re.search(r"from\s+" + TEMP_RX + r"\s+to\s+" + TEMP_RX, t)
+    if rise:
+        T0 = 20.0
+        dT = float(rise.group(1)) * (-1 if re.search(r"\b(cooled|chilled)\b", t) else 1)
+    elif span and span.group(2) == span.group(4) == "c":
+        T0, dT = float(span.group(1)), float(span.group(3)) - float(span.group(1))
+    else:
+        return None
+    if not re.search(r"\b(clamped|fixed|held|bolted|built[- ]in)\b[^.;]{0,25}\b(one end|an end|the end)\b", t):
+        return None
+    (m1, t1), (m2, t2) = layers
+    Lv, Wv = float(L.group(1)), float(W.group(1))
+    size = round(min(t1, t2) / 2, 3)
+    job = {"title": f"{t1:g} mm {m1} bonded to {t2:g} mm {m2}, heated by {dT:g} C", "analysis": "thermal_stress",
+           "initial_temperature": T0,
+           "parts": [{"name": "layer1", "material": m1, "geometry": {"template": "beam", "params": {
+                          "length": Lv, "width": Wv, "height": t1}, "position": [0, 0, -t1 / 2], "step": "layer1.step"}},
+                     {"name": "layer2", "material": m2, "geometry": {"template": "beam", "params": {
+                          "length": Lv, "width": Wv, "height": t2}, "position": [0, 0, t2 / 2], "step": "layer2.step"}}],
+           "mesh": {"size": size},
+           "sets": {"l1_top": {"part": "layer1", "plane": "z", "at": 0}, "l2_bot": {"part": "layer2", "plane": "z", "at": 0},
+                    "pA": {"point": [0, -Wv / 2, 0]}, "pB": {"point": [0, Wv / 2, 0]}, "pC": {"point": [0, 0, -t1]},
+                    "tip": {"part": "layer2", "plane": "x", "at": Lv}},
+           "interactions": [{"type": "tie", "master": "l1_top", "slave": "l2_bot"}],
+           "constraints": [{"type": "displacement", "on": "pA", "x": 0, "y": 0, "z": 0},
+                           {"type": "displacement", "on": "pB", "x": 0, "z": 0},
+                           {"type": "displacement", "on": "pC", "x": 0}],
+           "loads": [{"type": "temperature_change", "value": T0 + dT}],     # the FINAL temperature
+           "probes": {"tip": {"set": "tip"}},
+           "hand_calcs": [{"name": "Bimetal strip end deflection (Timoshenko)", "calc": "tool.bimetal_strip",
+                           "inputs": {"t1": t1, "t2": t2, "mat1": m1, "mat2": m2, "dT": dT, "L": Lv,
+                                      "T_from": T0, "support": "cantilever"},
+                           "output": "deflection", "metric": "probe.tip.uz", "tol": 0.05}]}
+    req = "```json\n" + json.dumps(job, indent=1) + "\n```"
+    return {"action": "raw", "request": req, "derived": [T0 + dT, -t1 / 2, t2 / 2, -t1, Wv / 2, -Wv / 2, size],
+            "plan": f"_Two layers tied face to face ({t1:g} mm {m1} under {t2:g} mm {m2}), held at three points at "
+                    f"x = 0 so they can expand freely, heated by {dT:g} C; the end deflection is checked against "
+                    f"Timoshenko's bimetal formula._"}
 
 
 TORQUE_RX = NUM + r"\s*(k?n\s*[*·.]?\s*m|k?nm|newton[- ]?met(?:er|re)s?|kilonewton[- ]?met(?:er|re)s?)(?![a-z])"

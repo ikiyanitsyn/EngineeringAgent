@@ -94,7 +94,7 @@ TEMPLATES (dimensions in mm; defaults shown)
 MATERIALS (-m or --print)
   steel: steel_generic, steel_s235, steel_s355, steel_a36, steel_1045, steel_4140_qt
   stainless: stainless_304, stainless_316l
-  tooling: tool_steel_p20, invar_36, al_mic6
+  tooling: tool_steel_p20, invar_36, invar_42, super_invar_32_5, kovar, tool_steel_h13, nickel_electroformed, hextool_m61, al_mic6
   aluminium: al_6061_t6, al_7075_t6, al_5052_h32
   titanium: ti_6al4v
   copper: brass_c360, copper_c110
