@@ -85,6 +85,22 @@ def _job_entry(folder: Path, verdict: str | None, lines: list[str], attention: l
             "files": files, "kind": kind}
 
 
+def _ask_builtin(sentence: str) -> dict:
+    """Run one plain-English request through the built-in rules (validated recipes: spring-in, bonded
+    strips, tooling, meshes ...). A chatbot writes `ea ask "<the request>"` when the sheet names a recipe."""
+    from .assistant import _run_form
+    from .rules import form_from_words
+    form = form_from_words(sentence)
+    if not form:
+        return {"errors": [f'`ea ask "{sentence[:60]}..."`: no built-in recipe for this request - write the ea '
+                           "lines for it instead"]}
+    out = _run_form(form, sentence, lambda *a, **k: None, True, {})
+    if out.get("kind") == "question":
+        return {"errors": [f"`ea ask`: {out.get('reply', '')}"]}
+    res = out.get("result") or {}
+    return {"jobs": res.get("jobs", []), "outputs": res.get("outputs", []), "errors": res.get("errors", [])}
+
+
 def run_request(text: str, *, markdown: bool = False, link_base: str | None = None) -> dict:
     """Execute a request.  Returns {'ok', 'jobs', 'outputs', 'errors', 'text', 'markdown'}."""
     req = parse(text)
@@ -134,6 +150,16 @@ def run_request(text: str, *, markdown: bool = False, link_base: str | None = No
                 errors.append(f"code block: {type(e).__name__}: {e}")
         # ---- command lines
         for cmd in req["commands"]:
+            ask = re.match(r"^\s*ask\s+(.+)$", cmd, re.S)
+            if ask:                                    # `ea ask "..."`: the agent's built-in recipe for a
+                sentence = ask.group(1).strip().strip("'\"")   # request (rules only - no AI model is called)
+                sub = _ask_builtin(sentence)
+                jobs += sub.get("jobs", [])
+                outputs += sub.get("outputs", [])
+                errors += sub.get("errors", [])
+                if sub.get("jobs"):
+                    last = sub["jobs"][-1].get("folder", last)
+                continue
             if last:
                 cmd = re.sub(r"(?<![\w/.-])last(?![\w/.-])", shlex.quote(last), cmd)
             try:

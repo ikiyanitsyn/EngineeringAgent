@@ -557,3 +557,12 @@ def test_corner_radius_and_hole_edge_distance():
         "corner_radius"] == 4.0
     p = form_from_words("Make a 3 mm thick aluminium plate 150 x 100 with M5 holes 10 mm from each corner")["params"]
     assert p == {"thickness": 3.0, "hole_diameter": 5.5, "edge_distance": 10.0, "length": 150.0, "width": 100.0}
+
+
+def test_a_chatbot_reply_can_use_the_built_in_recipes(tmp_path, monkeypatch):
+    monkeypatch.setenv("ENGAGENT_ROOT", str(tmp_path))
+    from engagent.request import run_request
+    r = run_request('```bash\nea ask "How much does a 2000 mm long Invar 36 tool grow from 20 C to 180 C?"\n'
+                    'ea ask "make a flux capacitor"\n```')
+    assert any("growth" in o[1] for o in r["outputs"])
+    assert any("no built-in recipe" in e for e in r["errors"])

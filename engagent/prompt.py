@@ -27,12 +27,13 @@ RULES
 COMMANDS (one per line, each line starts with `ea`)
 ea make <template|geometry.py> [name=value ...] [--print [MATERIAL]] [--process fdm|sla|sls|mjf] [--name "short name"]
     builds the part -> STEP + STL + 3MF + report. --print adds the 3D-print check (default petg).
-ea make <file.stl|thing:ID|concept:"words"|image:pic.png> [--size MM] [--flat-base MM] [--base T]
-        [--hole D@x,y,z[:axis]] [--pocket D,depth@x,y] [--rest]
+ea make <file.stl|thing:ID|concept:"words"|image:pic.png> [--size MM | --size ,,HEIGHT] [--flat-base MM]
+        [--base T] [--hole D@x,y,z[:axis]] [--pocket D,depth@x,y] [--up y|x|-z] [--rest]
     a printed part from a MESH (no exact dimensions; never for loads or fits): an STL / OBJ / GLB file,
     a Thingiverse design (thing:ID; find one with `ea find "words"`), or a concept shape from words or a
     picture (decorative / organic shapes). Repaired, kept upright as drawn (--rest lays it on its most stable
     face), scaled (--size = largest dimension), centred on X/Y with the bottom at z = 0 (holes / pockets).
+    --up y turns a Y-up file (scans, GLB) upright; --size ,,60 sets the HEIGHT (plain --size = largest size).
     Choose: dimensions, loads or fits -> templates / python; a common printable item -> `ea find`;
     a sculptural or decorative shape -> concept:. Credit and licence are saved with the part.
 ea analyze <last|template> [name=value ...] -m MATERIAL [supports] [loads] [options]
@@ -66,6 +67,11 @@ ea analyze <last|template> [name=value ...] -m MATERIAL [supports] [loads] [opti
              (tooling alloys invar_36 / invar_42 / kovar / H13: give material=KEY T0=START to free_expansion and
              restrained_bar - their CTE rises with temperature, e.g. Invar 36 x5 at 350 C)
              (use only these names; `ea calc` lists all of them and `ea calc NAME --help-calc` their inputs)
+ea ask "<the request in one plain sentence, with all the user's numbers>"
+    the tool's own VALIDATED recipe - use it instead of writing the job yourself for: spring-in of a curved
+    composite laminate (L-section corner); two bonded / clad layers heated (bimetal, Invar face on aluminium);
+    tooling questions (tool growth, tool size compensation, press tonnage, stamp-forming transfer window);
+    a mesh file made printable; shafts in torsion; pipes under internal pressure.
 ea calc <name> key=value ...        hand calculation (e.g. beam.cantilever_end_load P=100 L=100 E=210GPa b=10 h=10)
 ea gdt fit 25 H7/g6 | ea gdt hole M6 --joint fixed | ea gdt general 120 m
 ea units imperial                   (switch units for the rest of this request)
