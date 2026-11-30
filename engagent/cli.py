@@ -554,6 +554,71 @@ def cmd_opencode(a):
     return 0 if res["ok"] else 1
 
 
+def _job_rows(n: int) -> list[dict]:
+    from . import quick
+    rows = []
+    folders = sorted((p for p in quick.jobs_dir().glob("*") if p.is_dir()), key=lambda p: p.stat().st_mtime,
+                     reverse=True)
+    for f in folders[:n]:
+        row = {"folder": str(f), "name": f.name, "verdict": None, "title": "", "key": ""}
+        for src in ("report.json", "results.json"):
+            p = f / src
+            if p.exists():
+                try:
+                    d = json.loads(p.read_text())
+                except ValueError:
+                    continue
+                row["verdict"] = row["verdict"] or d.get("verdict")
+                row["title"] = row["title"] or d.get("title", "")
+                m = (d.get("metrics") or {})
+                for k in ("max_displacement", "max_von_mises", "frequency_1", "buckling_factor_1", "max_temperature"):
+                    if k in m and not row["key"]:
+                        row["key"] = f"{m[k]['label']} {U.fmt(m[k]['value'], m[k]['kind'])}"
+        if not row["title"] and (f / "job.json").exists():
+            try:
+                row["title"] = json.loads((f / "job.json").read_text()).get("title", "")
+            except ValueError:
+                pass
+        rows.append(row)
+    return rows
+
+
+def cmd_jobs(a):
+    rows = _job_rows(a.n)
+    lines = [f"{'job':<34} {'verdict':<8} result / title"] + [
+        f"{r['name'][:34]:<34} {(r['verdict'] or '-'):<8} {r['key'] or r['title'][:60]}" for r in rows]
+    if not rows:
+        lines = ["No jobs yet. Try:  ea \"printable PETG box 100x70x40 with 2 mm walls\""]
+    _out(a, rows, lines)
+    return 0
+
+
+def cmd_last(a):
+    rows = _job_rows(1)
+    if not rows:
+        print("No jobs yet.")
+        return 1
+    f = Path(rows[0]["folder"])
+    files = [p for p in ("report.pdf", "report.html", "viewer.html", "part.stl", "part.3mf", "part.step")
+             if (f / p).exists()]
+    lines = [f"Last job: {f.name}  verdict {rows[0]['verdict'] or '-'}", f"  {rows[0]['title']}"]
+    if rows[0]["key"]:
+        lines.append(f"  {rows[0]['key']}")
+    lines += ["Files:"] + [f"  {f / p}" for p in files]
+    _out(a, {**rows[0], "files": [str(f / p) for p in files]}, lines)
+    if a.open and files:
+        target = f / files[0]
+        import subprocess
+        import webbrowser
+        if sys.platform.startswith("win"):
+            os.startfile(str(target))                  # noqa: S606 - the user's own report
+        elif sys.platform == "darwin":
+            subprocess.run(["open", str(target)])
+        else:
+            webbrowser.open(target.as_uri())
+    return 0
+
+
 def cmd_find(a):
     from . import thingiverse as tv
     try:
@@ -766,6 +831,11 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--quick", action="store_true",
                    help="a short mixed set (6 cases: structures, thermal, 3D print) - minutes on a PC, not hours")
 
+    q = add(sub, "jobs", cmd_jobs, "list your recent jobs with their verdicts")
+    q.add_argument("-n", type=int, default=15)
+    q = add(sub, "last", cmd_last, "the most recent job: verdict, key result and files (--open opens the report)")
+    q.add_argument("--open", action="store_true")
+
     q = add(sub, "find", cmd_find, "search Thingiverse for an existing printable design (needs THINGIVERSE_TOKEN)")
     q.add_argument("query", nargs="+", help='e.g. "cable clip 6 mm"')
     q.add_argument("-n", type=int, default=5, help="how many results")
@@ -806,7 +876,11 @@ def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     # negative values such as -300,0,0 must not be taken for options (a leading space stops that)
     argv = [(" " + x) if re.match(r"^-[\d.]", x) else x for x in argv]
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    subs = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction)).choices
+    if argv and argv[0] not in subs and not argv[0].startswith("-") and (len(argv) > 1 or " " in argv[0]):
+        argv = ["ask"] + argv                         # `ea "printable PETG box 100x70x40"`: plain English
+    args = parser.parse_args(argv)
     if getattr(args, "units", None):
         os.environ["ENGAGENT_UNITS"] = args.units
     try:

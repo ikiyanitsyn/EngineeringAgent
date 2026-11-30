@@ -238,14 +238,20 @@ def _make_from_mesh(shape: str, *, name, folder, print_process, print_material, 
     from . import mesh as _mesh
     source, credit = shape, None
     folder = Path(folder) if folder else None
-    if shape.startswith("thing:"):
-        from . import thingiverse
-        folder = folder or next_job_folder(name or f"thing-{shape[6:]}")
-        source, credit = thingiverse.fetch(shape[6:], folder, file=opts.pop("file", None))
-    elif shape.startswith(("concept:", "image:")):
-        from . import concept
-        folder = folder or next_job_folder(name or slug(shape.split(":", 1)[1], 24))
-        source, credit = concept.generate(shape, folder)
+    made_here = folder is None
+    try:
+        if shape.startswith("thing:"):
+            from . import thingiverse
+            folder = folder or next_job_folder(name or f"thing-{shape[6:]}")
+            source, credit = thingiverse.fetch(shape[6:], folder, file=opts.pop("file", None))
+        elif shape.startswith(("concept:", "image:")):
+            from . import concept
+            folder = folder or next_job_folder(name or slug(shape.split(":", 1)[1], 24))
+            source, credit = concept.generate(shape, folder)
+    except Exception:
+        if made_here and folder is not None and folder.exists() and not any(folder.iterdir()):
+            folder.rmdir()                           # nothing was made: leave no empty job folder
+        raise
     folder = folder or next_job_folder(name or Path(shape).stem)
     info, notes = _mesh.build(source, folder, **opts)
     geom = {"mesh": Path(source).name, "steps": notes}
@@ -279,6 +285,18 @@ def _make_from_mesh(shape: str, *, name, folder, print_process, print_material, 
     return out
 
 
+def resolve_material(words: str) -> str:
+    """A library key from what people type: 'al_6061_t6', '6061', 'stainless 304', 'invar'. Unknown -> as given
+    (materials.get then lists close matches)."""
+    from . import materials
+    key = words.strip().lower()
+    if key in materials.LIBRARY:
+        return key
+    from .guard import material_from_words
+    found = material_from_words(words)
+    return found or key
+
+
 def build_analysis_job(source: str, *, material: str | None, analysis: str = "static",
                        fix: list[str] | None = None, pin: list[str] | None = None,
                        slide: list[list[str]] | None = None, forces: list[list[str]] | None = None,
@@ -304,6 +322,8 @@ def build_analysis_job(source: str, *, material: str | None, analysis: str = "st
     mat: Any = material
     if isinstance(material, str) and material.strip().startswith("{"):
         mat = json.loads(material)
+    elif isinstance(material, str):
+        mat = resolve_material(material)
     src = Path(source)
     if src.suffix.lower() in (".step", ".stp"):
         geom: dict = {"step": src.name}
