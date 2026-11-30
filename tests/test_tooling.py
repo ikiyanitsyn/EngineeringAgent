@@ -96,3 +96,9 @@ def test_compensation_with_the_laminate_cte():
     from engagent.rules import form_from_words as f
     assert 'layup="[0/45/-45/90]s"' in f("What size should an Invar 42 tool be at 20 C for a 1000 mm long "
                                           "quasi-isotropic CF/PEEK part consolidated at 310 C?")["request"]
+
+
+def test_user_guide_tooling_example_parses():
+    from engagent.rules import form_from_words as f
+    assert f("what size should an Invar 42 tool be for a 1000 mm quasi-isotropic CF/PEEK part consolidated at "
+             "310 C?")["request"].startswith("ea calc tool.compensation L_part=1000 tool=invar_42 part=cf_peek_ud")

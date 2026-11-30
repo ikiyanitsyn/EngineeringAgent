@@ -1196,7 +1196,7 @@ def _tooling_calc(user_text: str, t: str) -> dict | None:
         return None
     tool = next((m for m in mats if m in tooling), None)
     unit = r"\s*(mm|cm|m|in|inch|inches|ft|feet|\")"              # a length must carry a unit here ("6061 tool")
-    L = re.search(NUM + unit + r"\s*(?:long|length|part|tool|mou?ld)\b", t) or \
+    L = re.search(NUM + unit + r"(?:\s+[\w/-]+){0,4}?\s*(?:long|length|part|tool|mou?ld|laminate|panel|skin)\b", t) or \
         re.search(r"\b(?:length|long)\s*(?:of)?\s*" + NUM + unit, t)
     if not tool or not L:
         return None
