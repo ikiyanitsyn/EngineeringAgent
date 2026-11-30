@@ -295,3 +295,11 @@ toolkit absorbing the slips any AI makes, not a different answer.
   (fixed-pinned). The sheet never listed `point:`; it now lists it and warns what near: does.
 - After the point:/near: fix, Gemini re-run on the tool panel: **PASS** (6.805 mm, 0.9 % off). Gemini on the LFAM
   cases is now 4 / 4.
+
+## 2026-12-01 - Sonnet chat round (prompt sheet only, no repository access)
+- Claude Sonnet, given only `docs/CHATBOT-PROMPT.md`, answered all 43 cases: first pass 40 / 43.
+- Fixes from its misses: job analysis dict now reads t0 / t_final / dT (040 reply then PASS, 4.11 mm, 2.6 %);
+  the sheet gained `--up y`, `--size ,,HEIGHT` and the `ea ask "..."` recipe line (039, 043).
+- Re-asked with the updated sheet: 039 PASS (height 60.0 mm, 0.0 %), 043 PASS (spring-in 0.947 deg, 0.0 %),
+  both via `ea ask`. Final: **43 / 43**.
+- A bare `ea ask` named in a reply's prose was flagged as a disallowed command; now ignored (test added).

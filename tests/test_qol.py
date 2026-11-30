@@ -36,3 +36,9 @@ def test_material_words():
     assert quick.resolve_material("stainless 304") == "stainless_304"
     assert quick.resolve_material("Invar") == "invar_36"
     assert quick.resolve_material("unobtainium") == "unobtainium"
+
+
+def test_bare_ea_ask_in_prose_is_ignored():
+    from engagent import request
+    out = request.run_request("Plan: the sheet says to use `ea ask` for this.\n```bash\nea units metric\n```")
+    assert not any("not allowed" in e for e in out["errors"])

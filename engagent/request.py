@@ -150,6 +150,8 @@ def run_request(text: str, *, markdown: bool = False, link_base: str | None = No
                 errors.append(f"code block: {type(e).__name__}: {e}")
         # ---- command lines
         for cmd in req["commands"]:
+            if re.fullmatch(r"\s*ask\s*", cmd):          # a bare `ea ask` named in the plan's prose
+                continue
             ask = re.match(r"^\s*ask\s+(.+)$", cmd, re.S)
             if ask:                                    # `ea ask "..."`: the agent's built-in recipe for a
                 sentence = ask.group(1).strip().strip("'\"")   # request (rules only - no AI model is called)
