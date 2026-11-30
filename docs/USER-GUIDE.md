@@ -406,7 +406,9 @@ repository folder. Useful ones:
 
 | Command | What it does |
 | --- | --- |
-| `.\ea.cmd ask "printable PETG hook for a 5 kg coat"` | plain English to finished files (needs a free model, section 8) |
+| `.\ea.cmd "printable PETG hook for a 5 kg coat"` | plain English to finished files (common requests need no AI model; others use a free model, section 8) |
+| `.\ea.cmd jobs` / `.\ea.cmd last --open` | your recent jobs with their verdicts / open the latest report |
+| `.\ea.cmd "what size should an Invar 42 tool be for a 1000 mm quasi-isotropic CF/PEEK part consolidated at 310 C?"` | composite tooling answers (`docs/composite-tooling.md`) |
 | `.\ea.cmd make l_bracket thickness=6 --print petg` | build a part: STEP, STL, 3MF, print check, report |
 | `.\ea.cmd analyze last -m al_6061_t6 --fix xmin --force xmax 0,0,-300` | one-line FEA of the last part (or a STEP file / template) |
 | `.\ea.cmd request reply.txt` | run a reply pasted from a chatbot |
