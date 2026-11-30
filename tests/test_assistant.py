@@ -474,3 +474,26 @@ def test_lm_studio_is_found_when_ollama_is_not(monkeypatch):
     s = assistant.settings()
     assert s["url"] == "http://localhost:1234/v1/chat/completions"
     assert s["model"] == "qwen/qwen3.6-35b-a3b" and s["key"] is None
+
+
+def test_an_overloaded_provider_does_not_burn_the_quota(monkeypatch):
+    """Gemini 503 'high demand' (11-30): each try counts against the free daily quota - move to the next model
+    at once and give up after ENGAGENT_MAX_CALLS attempts in all."""
+    import io
+    import urllib.error
+    calls = []
+
+    def busy(url, key, model, messages, timeout):
+        calls.append(model)
+        raise urllib.error.HTTPError(url, 503, "busy", {}, io.BytesIO(b'{"error": "high demand"}'))
+    monkeypatch.setattr(assistant, "_post", busy)
+    monkeypatch.setattr(assistant.time, "sleep", lambda s: None)
+    monkeypatch.setenv("ENGAGENT_LLM_URL", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
+    monkeypatch.setenv("ENGAGENT_LLM_MODEL", "gemini-2.5-flash")
+    monkeypatch.setenv("ENGAGENT_LLM_KEY", "k")
+    monkeypatch.setenv("ENGAGENT_DEADLINE", str(__import__("time").time() + 3600))
+    with pytest.raises(assistant.LLMError):
+        assistant.complete([{"role": "user", "content": "hi"}])
+    assert len(calls) <= assistant.MAX_CALLS
+    first_round = calls[:len(set(calls))]
+    assert len(first_round) == len(set(first_round))            # no model asked twice in a row

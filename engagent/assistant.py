@@ -49,6 +49,7 @@ LOCAL_DEFAULT_MODEL = "qwen2.5-coder:7b"
 
 
 RETRIES = 3                      # tries per model before moving to the next one
+MAX_CALLS = int(os.environ.get("ENGAGENT_MAX_CALLS", 12))   # failed calls per question before giving up
 RETRY_WAIT = (4.0, 12.0)         # seconds to wait after the 1st and 2nd failed try
 # Gemini model ids to try, in order, when the configured one is busy (503), rate limited (429) or retired (404)
 GEMINI_FALLBACK_MODELS = ("gemini-3.5-flash", "gemini-flash-latest", "gemini-3.5-flash-lite")
@@ -259,6 +260,9 @@ def _try_targets(targets, s, messages, timeout, errors):
             if left < 20:                             # the request's overall time budget is used up
                 errors.append("time budget used up before a model answered")
                 raise LLMError("the AI model did not answer in time (" + "; ".join(errors[-3:]) + ")")
+            if len(errors) >= MAX_CALLS:              # every request counts against a free quota: cap them
+                errors.append(f"stopped after {MAX_CALLS} attempts to save the free quota")
+                raise LLMError("the AI model service is not answering properly (" + "; ".join(errors[-3:]) + ")")
             try:
                 print(f"[{time.strftime('%H:%M:%S')}] asking {m} (try {attempt + 1})", file=sys.stderr, flush=True)
                 text = _post(url, s["key"], m, messages, min(timeout, left))
@@ -271,6 +275,9 @@ def _try_targets(targets, s, messages, timeout, errors):
                 errors.append(f"{m} at {url}: HTTP {e.code} {detail}" + (" [DAILY QUOTA]" if daily else ""))
                 if daily:
                     break                             # waiting minutes cannot help: next model
+                if e.code == 503:
+                    break                             # 'high demand': the next model now; the rounds wait it out.
+                                                      # Retrying the same model burnt the free daily quota (11-30)
                 if (e.code >= 500 or e.code in (408, 429)) and attempt < RETRIES - 1:
                     time.sleep(wait)                  # busy / rate limited: wait and retry the same model
                     continue
