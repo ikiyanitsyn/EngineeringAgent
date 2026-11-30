@@ -464,7 +464,7 @@ def _auto_beam_check(source, params, mat, cons, loads, analysis, system) -> str 
         return _auto_bar_conduction_check(source, params, mat, cons, loads, analysis, system)
     if source == "plate" and analysis == "static":
         return _auto_plate_check(params, mat, cons, loads, system)
-    if source != "beam" or analysis != "static" or str(params.get("section", "rect")) != "rect":
+    if source != "beam" or analysis != "static" or str(params.get("section", "rect")) not in ("rect", "round"):
         return None
     if [c["type"] for c in cons] != ["fixed"] or len(loads) != 1 or loads[0]["type"] != "force":
         return None
@@ -485,8 +485,10 @@ def _auto_beam_check(source, params, mat, cons, loads, analysis, system) -> str 
             for k, d in (("length", 100.0), ("width", 10.0), ("height", 10.0))}
     b, h = (dims["width"], dims["height"]) if fz else (dims["height"], dims["width"])
     nu = m.get("nu") or 0.3
+    sec = (f'D="{dims["width"]:g} mm"' if str(params.get("section")) == "round"       # a solid round rod
+           else f'b="{b:g} mm" h="{h:g} mm"')
     return (f'beam.cantilever_end_load P="{abs(fz or fy):g} N" L="{dims["length"]:g} mm" E="{E:g} MPa" '
-            f'b="{b:g} mm" h="{h:g} mm" nu={nu:g}')
+            f'{sec} nu={nu:g}')
 
 
 # hand-calc output -> how to find the matching FEA result

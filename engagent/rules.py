@@ -86,6 +86,16 @@ def dimensions(t: str, tmpl: str) -> dict:
                 "enclosure": ("length", "width", "height"), "lid": ("length", "width", "thickness")}.get(tmpl)
         if keys:
             out.update(zip(keys, (a, b, c)))
+    if tmpl == "beam" and not triple and "width" not in out and re.search(r"\b(rod|round|pin|shaft|dowel|axle)\b", t) \
+            and not re.search(HOLLOW_RX, t):                # a solid round rod: "8 mm diameter", "1/2 inch rod"
+        dia = (re.search(NUM + LEN_UNIT + r"\s*(?:in\s*)?(?:diameter|dia\b|od\b|round)", t)
+               or re.search(r"\b(?:diameter|dia)\s*(?:of|=|:|is)?\s*" + NUM + LEN_UNIT, t)
+               or re.search(NUM + LEN_UNIT + r"\s*(?:steel |aluminium |aluminum |brass |copper |plastic |nylon )?"
+                            r"(?:rod|pin|shaft|dowel|axle)\b", t))
+        if dia:
+            out["width"] = out["height"] = _mm(float(dia.group(1)), dia.group(2))
+            out["section"] = "round"
+            out["_used"] = out.get("_used", []) + [out["width"]]
     sq = re.search(NUM + LEN_UNIT + r"\s*square\b(?!\s*(?:tube|tubing|hollow|section tube))", t)
     if not triple and tmpl == "beam" and sq and not re.search(NUM + LEN_UNIT + r"\s*[x×*]", t):
         out["width"] = out["height"] = _mm(float(sq.group(1)), sq.group(2))      # "1 in square" bar
@@ -703,6 +713,8 @@ SPREAD_RX = r"\b(spread|evenly|uniform(?:ly)?|distributed|along (?:its|the) (?:w
 def _cantilever_udl(t: str, form: dict, forces) -> dict | None:
     """A cantilever with its load spread evenly along the top (a shelf of books): pressure on the top face,
     checked against Roark's uniformly loaded cantilever. A tip load here would overstate the drop 2.7x."""
+    if _is_round(form):
+        return None                                      # rectangle formulas only: a round rod goes to the model
     if len(forces) != 1:
         return None
     p = form["params"]
@@ -734,6 +746,8 @@ def _simply_supported(t: str, form: dict, forces) -> dict | None:
     the mid-span face is a symmetry plane (cannot move along the beam) carrying half the load, and the
     far end is a simple support (held vertically only, free to rotate). Same mid-span deflection as the
     whole beam, with no point-load singularity, and a textbook hand check."""
+    if _is_round(form):
+        return None                                      # rectangle formulas only: a round rod goes to the model
     fixed = bool(re.search(r"\b(clamped|fixed|welded|built[- ]in|bolted|rigidly)\b", t))
     if not re.search(r"\b(middle|centre|center|mid-?span|halfway)\b", t) or len(forces) != 1:
         return None
@@ -922,6 +936,8 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
             return None                                  # the original request is not a rules case
     t = " " + user_text.lower().replace("×", "x") + " "
     t = re.sub(r"(\d(?:\.\d+)?)(\s*(?:mm|cm|in)?)\s+by\s+(?=\d)", r"\1\2 x ", t)     # "100 mm by 50 mm"
+    t = re.sub(r"(?<![\d./])(\d+)\s*/\s*(\d+)(?=\s*(?:in\b|inch|\"))",            # "1/2 inch" -> "0.5 inch"
+               lambda m: f"{int(m.group(1)) / int(m.group(2)):g}", t)
     if analysis_intent(user_text):
         joined = _joined_bars(user_text, t)
         if joined:
@@ -950,6 +966,8 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
     word = re.search(dict(TEMPLATE_WORDS)[tmpl], t)
     name = word.group(0).strip() if word and tmpl in ("standoff", "plate", "enclosure", "beam") else tmpl.replace("_", " ")
     form: dict = {"template": tmpl, "params": dimensions(t, tmpl), "name": name}
+    if isinstance(form["params"].get("section"), str):   # a text option travels next to the numbers
+        form["section"] = form["params"].pop("section")
     loaded = re.search(FORCE_RX, t) or re.search(PRESSURE_RX, t)
     wants_fea = analysis_intent(user_text) or bool(loaded and material_from_words(user_text) and re.search(
         r"\b(run|loaded|load|simulat\w*|check|calculate|what happens)\b", t))
@@ -1008,6 +1026,10 @@ def form_from_words(user_text: str, first: str | None = None) -> dict | None:
     return _thermal(t, tmpl, form) if thermal else _mechanical(t, tmpl, form)
 
 
+def _is_round(form) -> bool:
+    return form.get("section") == "round"
+
+
 def _section(form) -> tuple[float, float, float] | None:
     p = form["params"]
     if {"length", "width", "height"} <= set(p):
@@ -1031,7 +1053,8 @@ def _restrained_heating(t: str, form: dict) -> dict | None:
     L, b, h = sec
     from . import materials
     mm = materials.get(mat, "metric")
-    req = (f'ea make beam length={L:g} width={b:g} height={h:g} --name "restrained bar"\n'
+    shape = f"section=round width={b:g} height={b:g}" if _is_round(form) else f"width={b:g} height={h:g}"
+    req = (f'ea make beam length={L:g} {shape} --name "restrained bar"\n'
            f'ea analyze last -m {mat} -a thermal_stress --slide xmin x --slide xmax x '
            f'--fix point:0,0,0 --fix point:{L:g},0,0 --slide point:0,{b:g},0 z --t0 {t0:g} --dT {t1:g} '
            f'--check "thermal.restrained_bar E={mm.get("E"):g}MPa cte={mm.get("cte") * 1e6:g} dT={t1 - t0:g} '
@@ -1046,6 +1069,8 @@ def _frequency(t: str, form: dict) -> dict | None:
     or fixed at both ends. Two-support cases are HALF models with a symmetry plane at mid-span (the first mode
     is symmetric); faces are held, never single points in the bending direction (a point hold adds a false,
     mesh-dependent low mode - found in the 2026-11-26 toolkit check)."""
+    if _is_round(form):
+        return None                                      # rectangle formulas only: a round rod goes to the model
     if not re.search(r"\b(natural frequenc\w*|frequenc\w*|vibrat\w*|resonan\w*)\b", t):
         return None
     if re.findall(FORCE_RX, t) or re.findall(PRESSURE_RX, t):
@@ -1157,6 +1182,8 @@ def _column(t: str, form: dict) -> dict | None:
     if "width" not in p and sq:
         p["width"], p["height"] = _mm(float(sq.group(1)), sq.group(2) or sq.group(4)), _mm(float(sq.group(3)), sq.group(4) or sq.group(2))
     sec = _section(form)
+    if sec and _is_round(form):
+        form["params"]["section_round"] = sec[1]
     from .guard import material_from_words
     mat = material_from_words(t)
     dia = re.search(NUM + r"\s*mm\s*(?:in\s*)?(?:diameter|dia\b)|(?:diameter|dia)\s*(?:of\s*)?" + NUM + r"\s*mm", t)

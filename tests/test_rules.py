@@ -528,3 +528,14 @@ def test_box_details():
     assert p["length"] == 80.0 and p["floor"] == 2.0                             # 'inside corners' is not inside size
     assert form_from_words("A 3 mm thick PETG plate 100 mm by 50 mm")["params"] == {"thickness": 3.0, "length": 100.0,
                                                                                    "width": 50.0}
+
+
+@pytest.mark.parametrize("text, d, L", [
+    ("Brass rod 8 mm diameter 150 mm long fixed at one end with 30 N down at the free end. Deflection?", 8.0, 150.0),
+    ("A 1/2 inch steel rod, 10 inches long, fixed at one end, 20 lb at the tip. How far does it bend?", 12.7, 254.0),
+])
+def test_round_rod_cantilever(text, d, L):
+    f = form_from_words(text)
+    assert f["section"] == "round" and f["params"] == pytest.approx({"width": d, "height": d, "length": L})
+    req, q = structured.build_request(f, text)
+    assert q is None and "section=round" in req          # was dropped: a square bar was built and checked
