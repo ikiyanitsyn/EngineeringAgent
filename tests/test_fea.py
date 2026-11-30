@@ -65,3 +65,4 @@ def test_wrong_load_is_caught_by_hand_calc(tmp_path):
     r = run_job(job, tmp_path)
     assert r["verdict"] == "FAIL"
     assert next(c for c in r["checks"] if c["id"] == "hand_calc")["status"] == "FAIL"
+

@@ -166,6 +166,19 @@ def load_job(spec: dict | str | Path, folder: str | Path | None = None,
     system = U.normalize_system(raw.get("units"))
     an = raw.get("analysis", "static")
     if isinstance(an, dict):                       # {"type": "static", ...}: the type is what counts
+        # temperatures written inside it (an AI's {"type": "thermal_stress", "t0": 20, "t_final": 120}) are
+        # taken as the start temperature and the final uniform temperature (Sonnet chat round, 12-01)
+        pick = lambda *ks: next((an[k] for k in ks if an.get(k) is not None), None)   # noqa: E731
+        t0 = pick("t0", "T0", "initial_temperature", "t_initial", "T_start", "t_start")
+        t1 = pick("t_final", "T_final", "t1", "T1", "final_temperature", "T_end", "t_end")
+        dt = pick("dT", "dt", "delta_T", "temperature_change")
+        if t0 is not None:
+            raw.setdefault("initial_temperature", t0)
+        if t1 is None and dt is not None and t0 is not None:
+            t1 = float(t0) + float(dt)
+        loads = list(raw.get("loads") or [])
+        if t1 is not None and not any(l.get("type") == "temperature_change" for l in loads):
+            raw["loads"] = loads + [{"type": "temperature_change", "value": t1}]
         an = an.get("type") or an.get("kind") or an.get("name") or "static"
     a = str(an).lower().replace("-", "_").replace(" ", "_")
     a = ANALYSIS_ALIASES.get(a, a)

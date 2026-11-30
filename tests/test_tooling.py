@@ -111,3 +111,14 @@ def test_spring_in_question_builds_the_validated_job():
     assert r and '"curved_laminate"' in r["request"] and '"cylindrical"' in r["request"]
     assert '"composite.spring_in"' in r["request"] and '"value": 20.0' in r["request"]   # FINAL temperature
     assert "curved_laminate" not in str(f("spring-in of a steel bracket"))           # not a laminate
+
+
+def test_temperatures_inside_the_analysis_block_are_used():
+    """An AI wrote {"analysis": {"type": "thermal_stress", "t0": 20, "t_final": 120}} with no load (12-01)."""
+    from engagent.fea.job import load_job
+    job = load_job({"analysis": {"type": "thermal_stress", "t0": 20, "t_final": 120},
+                    "geometry": {"template": "beam", "params": {"length": 50}}, "material": "steel_generic",
+                    "constraints": [{"type": "minimal"}]},
+                   folder=__import__("tempfile").mkdtemp())
+    assert job.initial_temperature == 20
+    assert any(l["type"] == "temperature_change" and float(l["value"]) == 120 for l in job.loads)
