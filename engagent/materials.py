@@ -262,6 +262,41 @@ def _build(key: str, raw: dict[str, Any], system: str | None) -> Material:
                     family=raw.get("family", "custom"), meta=meta, plastic=plastic)
 
 
+# ---- temperature-dependent expansion ------------------------------------------------------------------
+# Tooling data sheets give the MEAN (secant) CTE from a reference temperature (~20 C) to T. A library entry
+# may carry  cte_mean=[(T_C, alpha_um_per_m_K), ...]  (reference cte_ref, default 20 C). Invar's expansion
+# rises steeply above ~200 C, so a single room-temperature CTE understates a thermoplastic tool's growth.
+
+def cte_table(m: "Material") -> list[tuple[float, float]] | None:
+    t = m.meta.get("cte_mean")
+    return sorted((float(a), float(b) * 1e-6) for a, b in t) if t else None
+
+
+def mean_cte(m: "Material", T: float) -> float:
+    """Mean CTE (1/K) from the reference temperature to T; the constant cte when no table is given."""
+    tab = cte_table(m)
+    if not tab:
+        c = m.get("cte")
+        if c is None:
+            raise ValueError(f"material {m.key!r} has no CTE")
+        return c
+    Ts = [a for a, _ in tab]
+    if T <= Ts[0]:
+        return tab[0][1]
+    if T >= Ts[-1]:
+        return tab[-1][1]
+    for (t0, a0), (t1, a1) in zip(tab, tab[1:]):
+        if t0 <= T <= t1:
+            return a0 + (a1 - a0) * (T - t0) / (t1 - t0)
+    return tab[-1][1]
+
+
+def thermal_strain(m: "Material", T_from: float, T_to: float) -> float:
+    """Free thermal strain from T_from to T_to (secant data: e(T) = a_mean(T) (T - T_ref))."""
+    ref = float(m.meta.get("cte_ref", 20.0))
+    return mean_cte(m, T_to) * (T_to - ref) - mean_cte(m, T_from) * (T_from - ref)
+
+
 def get(spec: str | dict | Material, system: str | None = None) -> Material:
     """Resolve a material.
 

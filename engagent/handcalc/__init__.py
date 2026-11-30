@@ -153,5 +153,5 @@ _loaded = False
 def _load_all() -> None:
     global _loaded
     if not _loaded:
-        from . import beams, composites, fasteners, fatigue, mechanics, sections, thermal  # noqa: F401
+        from . import beams, composites, fasteners, fatigue, mechanics, sections, thermal, tooling  # noqa: F401
         _loaded = True

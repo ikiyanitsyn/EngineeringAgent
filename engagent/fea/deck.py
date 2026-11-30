@@ -77,7 +77,12 @@ def _material(f, job: Job, part, tag: str) -> None:
     else:
         if job.mechanical:
             f.write(f"*ELASTIC\n{p['E']:.8g}, {p['nu']:.8g}\n")
-            if p.get("cte") is not None and job.analysis == "thermal_stress":
+            if job.analysis == "thermal_stress" and m.meta.get("cte_mean"):
+                from ..materials import cte_table
+                f.write(f"*EXPANSION, ZERO={float(m.meta.get('cte_ref', 20.0)):.8g}\n")   # secant data
+                for T, a in cte_table(m):
+                    f.write(f"{a:.8g}, {T:.8g}\n")
+            elif p.get("cte") is not None and job.analysis == "thermal_stress":
                 f.write(f"*EXPANSION\n{p['cte']:.8g}\n")
             if job.analysis == "nonlinear" and job.opts.get("nonlinear", {}).get("plasticity", True) \
                     and (m.plastic or p.get("yield")):
