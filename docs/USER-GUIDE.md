@@ -352,6 +352,11 @@ Extras: `--hole 4@0,0,10:x` (a 4 mm hole through x = 0 .. along X at height 10),
 (a 10 mm x 3 mm magnet pocket in the bottom), `--base 2` (a 2 mm base plate), `--rest`.
 Coordinates: the part sits centred on X/Y with its bottom at z = 0 after scaling.
 
+In a GitHub issue: upload the mesh to `inbox/` (or attach it inside a .zip) and write e.g. *make inbox/fox.stl
+printable, 60 mm tall with a flat base and a 10 x 3 mm magnet, PLA* - no AI model is needed. For Thingiverse
+and Meshy in issues, add the keys as repository secrets (**Settings > Secrets and variables > Actions**):
+`THINGIVERSE_TOKEN`, `MESHY_API_KEY`.
+
 Not for load-bearing parts, fits or anything with tolerances: those are designed from dimensions (A-C).
 Check a Thingiverse licence before selling prints (many are non-commercial).
 

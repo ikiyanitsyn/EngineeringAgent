@@ -84,6 +84,10 @@ jobs:
           ENGAGENT_LLM_URL: ${{ vars.ENGAGENT_LLM_URL }}
           ENGAGENT_LLM_MODEL: ${{ vars.ENGAGENT_LLM_MODEL }}
           ENGAGENT_LOCAL_MODEL: ${{ vars.ENGAGENT_LOCAL_MODEL }}
+          # Optional mesh sources for printed parts: repository secrets THINGIVERSE_TOKEN (free app token,
+          # for `ea find` / thing:ID) and MESHY_API_KEY (paid credits, for concept:"..." / image: parts).
+          THINGIVERSE_TOKEN: ${{ secrets.THINGIVERSE_TOKEN }}
+          MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
           ENGAGENT_ACK_ID: ${{ steps.ack.outputs.id }}
           ENGAGENT_JOB_TAG: ${{ github.event.issue.number && format('i{0}', github.event.issue.number) || '' }}
         run: python scripts/issue_bot.py
