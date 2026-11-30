@@ -216,6 +216,7 @@ def main() -> int:
             return 0                                    # a question was posted
     if check:
         latest = check                                  # runs below as ordinary `ea` lines
+    built_in = bool(mesh or check)                      # the bot wrote these `ea` lines itself
     link_base = f"{SERVER}/{REPO}/blob/{BRANCH}"
     head, result, plan, req_text, followup = "", None, "", "", ""
     out_by_rules = False
@@ -265,7 +266,7 @@ def main() -> int:
             head = _result_body(result, plan, direct, req_text, folders, issue, followup)
     except Exception as e:  # still answer the user
         head = f"### ❌ Unexpected error while saving results\n`{type(e).__name__}: {e}`\n\n[Log]({RUN_URL})"
-    footer = _model_footer(direct, out_by_rules)
+    footer = _model_footer(direct, out_by_rules or built_in)
     if check:                                           # say what really happened, and show the request
         footer = "\n\n<sub>Answered by: built-in rules on your measured part (no AI model)</sub>"
         head = ("<details><summary>Analysis that was run (copy, edit and post it as a comment to change it)"
@@ -509,7 +510,9 @@ def _cad_join(latest: str, convo: list[dict], issue, comment_id):
 
 def _model_footer(direct, by_rules) -> str:
     """One line saying what produced the answer (the model that really answered, after any fallback)."""
-    if direct["commands"] or direct["json"] or direct["python"]:
+    if by_rules:
+        what = "built-in rules (no AI model)"
+    elif direct["commands"] or direct["json"] or direct["python"]:
         what = "your own `ea` commands (no AI model)"
     elif by_rules:
         what = "built-in rules (no AI model)"
