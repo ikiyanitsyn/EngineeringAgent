@@ -1,0 +1,9 @@
+{
+ "source": "Stanford bunny scan (Stanford 3D Scanning Repository, via trimesh's test models): open bottom, non-manifold edges, metres, Y-up. Must come out upright, watertight, 60 mm tall and solid",
+ "expect": [
+  {"metric": "cad.valid", "expected": true, "unit": "", "tol": 0},
+  {"metric": "cad.height", "expected": 60, "unit": "mm", "tol": 0.01},
+  {"metric": "cad.volume", "min": 35000, "max": 65000, "unit": "mm3",
+   "note": "a solid bunny 60 mm tall is ~48 cm3; a hollow shell or a bunny lying on its side falls outside"}
+ ]
+}

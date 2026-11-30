@@ -42,7 +42,8 @@ def _metric(job_folder: Path, name: str):
             return None
         d = json.loads(info.read_text())
         return {"cad.size": d.get("bbox_size"), "cad.valid": bool(d.get("valid")) and d.get("solids", 1) == 1,
-                "cad.volume": d.get("volume"), "cad.cylinder": d.get("cylinder_diameters") or []}.get(name)
+                "cad.volume": d.get("volume"), "cad.cylinder": d.get("cylinder_diameters") or [],
+                "cad.height": (d.get("bbox_size") or [None] * 3)[2]}.get(name)
     r = job_folder / "results.json"
     if not r.exists():
         return None

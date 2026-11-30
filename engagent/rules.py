@@ -890,12 +890,32 @@ def _joined_bars(user_text: str, t: str) -> dict | None:
     return {"action": "job", "job": job, "name": "joined bars"}
 
 
+def _mesh_form(user_text: str) -> dict | None:
+    """A mesh file named in the words (STL / OBJ / 3MF / PLY / GLB that exists): make it printable."""
+    import os
+    from pathlib import Path
+    from .cadinput import find_meshes, mesh_request
+    here = Path(__file__).resolve().parent.parent
+    for base in dict.fromkeys([Path(os.environ.get("ENGAGENT_ROOT") or "."), Path.cwd(), here]):
+        found = find_meshes(user_text, base)
+        if found:
+            req = mesh_request(user_text, str((base / found[0]).resolve()))
+            nums = [float(x) for x in re.findall(r"(?<![\w.])(\d+(?:\.\d+)?)", req)]
+            return {"action": "raw", "request": req, "derived": nums,
+                    "plan": f"_Your mesh `{found[0]}` made printable: repaired, scaled and checked (a mesh has no "
+                            "exact dimensions - for printed, non-critical parts)._"}
+    return None
+
+
 def form_from_words(user_text: str, first: str | None = None) -> dict | None:
     """A complete form for a common request, or None when the rules are not sure.
 
     ``first`` is the original request of a conversation: the KIND of part comes from it only, so a
     follow-up comment ("the standoff you made was wrong") can add details but never change the part.
     """
+    mesh = _mesh_form(user_text)                         # "make inbox/fox.stl printable, 60 mm tall"
+    if mesh:
+        return mesh
     if first is not None and first.strip() != user_text.strip():
         f = " " + first.lower() + " "
         if not template_of(f) and not (analysis_intent(first) and _joined_bars(first, f)):
