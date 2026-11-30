@@ -32,7 +32,9 @@ a local text-to-3D model) has to run while Qwen is off.
 - 38 benchmark cases (structures, thermal, 3D print, large-format printed tooling). Rules alone answer 31,
   all PASS; the other 7 need a model (Gemini 11-29: 6 of 7 after a sheet fix - only the knob's
   29.9 vs 30 mm missed). 39 cases after 11-30 (039 scan ornament); rules 32 / 32 PASS. Tests: 205.
-- 12-01 regression: 42 cases, rules 35 / 35 PASS (tooling 040-042 included); 043 spring-in added (PASS). Tests: 221.
+- 12-01 regression: 42 cases, rules 35 / 35 PASS (tooling 040-042 included); 043 spring-in added (PASS). Tests: 222.
+- 12-01: AI model calls cap at 12 per question and skip to the next model on 503 (an overload had burnt the
+  free Gemini quota). Next Gemini run of the 7 model cases: after midnight Pacific.
 - 11-29 fixes: printed parts keep every size; torsion rule and check; open-ended pipe check; off-tip loads go
   to the model; 'pushing up', fins, plate corner loads, feet (see benchmarks/NIGHTLY.md).
 - 11-30: mesh parts built (owner approved): `ea make <file.stl|thing:ID|concept:"words"|image:pic>` with
