@@ -22,7 +22,7 @@
   1.73 mm). Fixed; rules that only know rectangles hand round rods to the model.
 - 'find ... on Thingiverse' -> ea find. Bot workflow takes optional THINGIVERSE_TOKEN / MESHY_API_KEY secrets.
 - Full rules run after everything: 32 / 39 PASS - every rules case; the 7 errors are the model cases (no model
-  reachable here; Gemini 6 / 7 on 11-29). Tests 191 -> 207.
+  reachable here; Gemini 6 / 7 on 11-29). Tests 191 -> 205.
 
 
 ## 2026-11-29 (owner: "Run as much analysis and improvement as you can with the remaining usage credits")
