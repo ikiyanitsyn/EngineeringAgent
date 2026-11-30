@@ -550,3 +550,10 @@ def test_thingiverse_search_words():
     os.environ.pop("THINGIVERSE_TOKEN", None)
     r = run_request('ea find "cable clip"')
     assert not r["errors"] and "app token" in r["text"]          # no token: the setup steps, not a crash
+
+
+def test_corner_radius_and_hole_edge_distance():
+    assert form_from_words("PETG box 80 x 50 x 30 mm, 2 mm walls, no lid, with 4 mm corner radius")["params"][
+        "corner_radius"] == 4.0
+    p = form_from_words("Make a 3 mm thick aluminium plate 150 x 100 with M5 holes 10 mm from each corner")["params"]
+    assert p == {"thickness": 3.0, "hole_diameter": 5.5, "edge_distance": 10.0, "length": 150.0, "width": 100.0}

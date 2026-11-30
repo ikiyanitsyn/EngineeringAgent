@@ -251,6 +251,14 @@ def dimensions(t: str, tmpl: str) -> dict:
     fl = re.search(NUM + LEN_UNIT + r"\s*(?:thick\s*)?(?:floor|base|bottom)\b", t)
     if fl and tmpl == "enclosure":
         out["floor"] = _mm(float(fl.group(1)), fl.group(2))
+    cr = re.search(NUM + LEN_UNIT + r"\s*(?:corner\s*)?(?:radius|radii|rounded corners?|fillets?)\b", t) or \
+        re.search(r"\b(?:corner radius|rounded corners?|corners? rounded)\s*(?:of|=|:)?\s*" + NUM + LEN_UNIT, t)
+    if cr and tmpl in ("enclosure", "lid", "plate"):
+        out["corner_radius"] = _mm(float(cr.group(1)), cr.group(2))
+    if tmpl == "plate":
+        ed = re.search(NUM + LEN_UNIT + r"\s*(?:in\s*)?from\s*(?:each|the|every)?\s*(?:corners?|edges?|sides?)\b", t)
+        if ed and ("hole_diameter" in out or re.search(r"\bholes?\b", t)):
+            out["edge_distance"] = _mm(float(ed.group(1)), ed.group(2))
     if tmpl == "plate" and not triple and "thickness" in out:   # "3 mm thick plate 100 mm x 50 mm"
         two = re.search(NUM + LEN_UNIT + r"\s*[x×*]\s*" + NUM + LEN_UNIT + r"(?!\s*[x×*])", t)
         if two:
