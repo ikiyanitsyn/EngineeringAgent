@@ -55,7 +55,11 @@ def test_results_are_repeatable(tmp_path):
 def test_solver_error_is_reported_not_hidden(tmp_path):
     job = starter("static", "metric")
     job["constraints"] = [{"type": "displacement", "on": "fixed", "x": 0}]      # under-constrained
-    r = run_job(job, tmp_path)
+    try:
+        r = run_job(job, tmp_path)
+    except ValueError as e:                     # caught before solving: the supports leave it free to move
+        assert "rigid-body" in str(e)
+        return
     assert r["verdict"] == "FAIL" or any(c["status"] == "FAIL" for c in r["checks"])
 
 
