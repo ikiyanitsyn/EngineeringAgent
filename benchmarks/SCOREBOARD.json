@@ -2,7 +2,7 @@
  {
   "case": "001-cantilever-mass",
   "source": "Roark's Formulas, Table 8.1 case 1a (cantilever, end load), with shear",
-  "seconds": 12.619383335113525,
+  "seconds": 11.902928113937378,
   "request": "```bash\nea make beam length=200 width=10 height=20 --name \"bar\"\nea analyze last -m steel_generic --fix xmin --force xmax 0,0,-490.332\n```",
   "answered_by": "rules",
   "checks": [
@@ -19,7 +19,7 @@
  {
   "case": "002-simply-supported",
   "source": "Roark, Table 8.1 case 1e (simply supported, centre load)",
-  "seconds": 4.705546855926514,
+  "seconds": 5.302842855453491,
   "request": "```bash\nea make beam length=500 width=40 height=80 --name \"simply supported beam (half, symmetry)\"\nea analyze last -m steel_generic --slide xmin z --slide xmax x --slide xmax y --force xmax 0,0,-1000 --check \"beam.simply_supported_center_load P=2000 L=1000 E=210000MPa b=40 h=80\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -36,7 +36,7 @@
  {
   "case": "003-column-buckling",
   "source": "Euler buckling, fixed-free (K = 2)",
-  "seconds": 11.416144371032715,
+  "seconds": 12.607310056686401,
   "request": "```bash\nea make beam length=1000 width=20 height=20 --name \"column\"\nea analyze last -m steel_generic -a buckling --fix xmin --force xmax -1000,0,0 --check \"column.euler_buckling L=1000 E=210000MPa b=20 h=20 ends=fixed_free\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -53,7 +53,7 @@
  {
   "case": "004-cantilever-frequency",
   "source": "Euler-Bernoulli beam, clamped-free, first mode",
-  "seconds": 79.03528618812561,
+  "seconds": 86.8306348323822,
   "request": "```bash\nea make beam length=300 width=20 height=5 --name \"cantilever\"\nea analyze last -a modal -m al_6061_t6 --fix xmin --check \"beam.natural_frequency L=300 E=68900MPa b=20 h=5 density=2700 support=cantilever\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -70,7 +70,7 @@
  {
   "case": "005-hot-bar-convection",
   "source": "Incropera 3.1.3, thermal circuit",
-  "seconds": 2.2466163635253906,
+  "seconds": 2.3667666912078857,
   "request": "```bash\nea make beam length=100 --name \"bar\"\nea analyze last -m steel_generic -a thermal --temp xmin 100 --convect xmax 25 20\n```",
   "answered_by": "rules",
   "checks": [
@@ -87,7 +87,7 @@
  {
   "case": "006-restrained-bar-heating",
   "source": "sigma = E alpha dT (bar held axially at both ends)",
-  "seconds": 3.8751187324523926,
+  "seconds": 4.489502191543579,
   "request": "```bash\nea make beam length=100 width=10 height=10 --name \"restrained bar\"\nea analyze last -m steel_generic -a thermal_stress --slide xmin x --slide xmax x --fix point:0,0,0 --fix point:100,0,0 --slide point:0,10,0 z --t0 20 --dT 70 --check \"thermal.restrained_bar E=210000MPa cte=12 dT=50 -> stress@max_von_mises tol=0.03\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -104,7 +104,7 @@
  {
   "case": "007-bonded-bars",
   "source": "series springs: P L1/(A E1) + P L2/(A E2)",
-  "seconds": 43.4863498210907,
+  "seconds": 45.13758301734924,
   "request": "```json\n{\n \"name\": \"joined-bars\",\n \"units\": \"metric\",\n \"analysis\": \"static\",\n \"title\": \"steel_generic and al_6061_t6 bars joined end to end\",\n \"parts\": [\n  {\n   \"name\": \"steel\",\n   \"material\": \"steel_generic\",\n   \"geometry\": {\n    \"template\": \"beam\",\n    \"params\": {\n     \"length\": 50.0,\n     \"width\": 10.0,\n     \"height\": 10.0\n    },\n    \"step\": \"steel.step\"\n   }\n  },\n  {\n   \"name\": \"al\",\n   \"material\": \"al_6061_t6\",\n   \"geometry\": {\n    \"template\": \"beam\",\n    \"params\": {\n     \"length\": 50.0,\n     \"width\": 10.0,\n     \"height\": 10.0\n    },\n    \"position\": [\n     50.0,\n     0,\n     0\n    ],\n    \"step\": \"al.step\"\n   }\n  }\n ],\n \"sets\": {\n  \"fixed\": {\n   \"part\": \"steel\",\n   \"plane\": \"x\",\n   \"at\": 0\n  },\n  \"joint_a\": {\n   \"part\": \"steel\",\n   \"plane\": \"x\",\n   \"at\": 50.0\n  },\n  \"joint_b\": {\n   \"part\": \"al\",\n   \"plane\": \"x\",\n   \"at\": 50.0\n  },\n  \"tip\": {\n   \"part\": \"al\",\n   \"plane\": \"x\",\n   \"at\": 100.0\n  }\n },\n \"interactions\": [\n  {\n   \"type\": \"tie\",\n   \"master\": \"joint_a\",\n   \"slave\": \"joint_b\"\n  }\n ],\n \"constraints\": [\n  {\n   \"type\": \"fixed\",\n   \"on\": \"fixed\"\n  }\n ],\n \"loads\": [\n  {\n   \"type\": \"force\",\n   \"on\": \"tip\",\n   \"value\": [\n    5000.0,\n    0,\n    0\n   ]\n  }\n ],\n \"probes\": {\n  \"tip\": {\n   \"set\": \"tip\"\n  }\n },\n \"hand_calcs\": [\n  {\n   \"name\": \"Series elongation P L1/(A E1) + P L2/(A E2)\",\n   \"expected\": \"0.0481892 mm\",\n   \"kind\": \"length\",\n   \"formula\": \"delta = P L1 / (A E1) + P L2 / (A E2)\",\n   \"metric\": \"probe.tip.ux\",\n   \"tol\": 0.03\n  }\n ]\n}\n```",
   "answered_by": "rules",
   "checks": [
@@ -121,7 +121,7 @@
  {
   "case": "008-printable-box",
   "source": "dimensions as asked",
-  "seconds": 0.7783210277557373,
+  "seconds": 0.9571962356567383,
   "request": "```bash\nea make enclosure length=110 width=75 height=45 wall=2 --print petg --name \"box\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -142,7 +142,7 @@
  {
   "case": "009-m5-spacer",
   "source": "dimensions as asked; ISO 273 medium clearance 5.5 mm",
-  "seconds": 0.14035654067993164,
+  "seconds": 0.16427302360534668,
   "request": "```bash\nea make standoff outer_diameter=12 hole=5.5 height=15 --print petg --name \"spacer\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -163,26 +163,16 @@
  {
   "case": "010-cable-clip",
   "source": "custom shape: a valid printable solid; fit judged by eye",
-  "seconds": 132.13776540756226,
-  "request": "I will fix the fillet issue by removing the problematic edge filleting on complex cut boundaries to ensure robust CAD generation.\n\n```python\nfrom build123d import *\nfrom engagent.cad import params, save\n\nP = params(\n    cable_d=6.0,\n    num_cables=3,\n    spacing=11.0,\n    clip_height=10.0,\n    clip_length=15.0,\n    screw_d=4.5,\n    screw_head_d=8.5,\n)\n\nmargin = 7.0\nhousing_width = margin * 2 + (P.num_cables - 1) * P.spacing\ntab_length = 14.0\n\n# Base housing block and mounting tab\nhousing = Box(housing_width, P.clip_length, P.clip_height, align=(Align.MIN, Align.MIN, Align.MIN))\ntab = Pos(housing_width - 1.0, 0, 0) * Box(tab_length + 1.0, P.clip_length, 4.0, align=(Align.MIN, Align.MIN, Align.MIN))\npart = housing + tab\n\n# Cable cutouts with snap slots along Y\nr = P.cable_d / 2.0 + 0.15\nfor i in range(int(P.num_cables)):\n    cx = margin + i * P.spacing\n    cy = P.clip_length / 2.0\n    cz = P.clip_height - r - 1.2\n    \n    cable_hole = Pos(cx, cy, cz) * Rot(90, 0, 0) * Cylinder(r, P.clip_length + 2.0)\n    slot_w = P.cable_d * 0.78\n    slot = Pos(cx, cy, P.clip_height - 1.0) * Box(slot_w, P.clip_length + 2.0, 5.0)\n    part = part - cable_hole - slot\n\n# M4 clearance hole with counterbore on mounting tab\nscrew_x = housing_width + tab_length / 2.0 - 0.5\nscrew_y = P.clip_length / 2.0\npart -= Pos(screw_x, screw_y, -1) * Cylinder(P.screw_d / 2.0, 10.0)\npart -= Pos(screw_x, screw_y, 2.5) * Cylinder(P.screw_head_d / 2.0, 5.0)\n\nsave(part)\n```\n\n```bash\nea make geometry.py --print petg --process fdm --name \"3-cable organizer clip\"\n```",
-  "answered_by": "gemini-3.5-flash",
-  "checks": [
-   {
-    "metric": "cad.valid",
-    "expected": true,
-    "ok": true,
-    "detail": "True"
-   }
-  ],
-  "outcome": "PASS",
-  "detail": "cad.valid: True"
+  "outcome": "ERROR",
+  "detail": "LLMError: the free daily quota of the AI model (Gemini) is used up; it resets at midnight Pacific time. Meanwhile requests the built-in rules understand still work, and for anything else you can paste docs/CHAT",
+  "seconds": 192.00328302383423
  },
  {
   "case": "011-shaft-torsion",
   "source": "Shigley 10th ed. Eq. 4-5: phi = T L / (G J); surface displacement r phi",
-  "seconds": 15.386703729629517,
-  "request": "I will update the moment parameter to explicitly use `100N*m` to match the torque units given in your request.\n\n```bash\nea make beam length=200 width=20 section=round --name \"torsion shaft\"\nea analyze last -m steel_generic --fix xmin --moment xmax 100N*m,0,0 --check \"torsion.round_shaft T=100N*m L=200 D=20 E=210GPa nu=0.3 -> twist\"\n```",
-  "answered_by": "gemini-3.5-flash",
+  "seconds": 4.213535785675049,
+  "request": "```bash\nea make beam length=200 section=round width=20 height=20 --name \"shaft\"\nea analyze last -m steel_generic --fix xmin --moment xmax 100,0,0 --check \"torsion.round_shaft T=100 L=200 D=20 E=210000MPa nu=0.3 -> twist\"\n```",
+  "answered_by": "rules",
   "checks": [
    {
     "metric": "max_displacement",
@@ -197,7 +187,7 @@
  {
   "case": "012-fixed-fixed-beam",
   "source": "Roark, Table 8.1 case 1c (both ends fixed, centre load) plus shear (Timoshenko)",
-  "seconds": 3.837800979614258,
+  "seconds": 4.46573281288147,
   "request": "```bash\nea make beam length=200 width=20 height=20 --name \"fixed-fixed beam (half, symmetry)\"\nea analyze last -m al_6061_t6 --fix xmin --slide xmax x --force xmax 0,0,-500 --check \"beam.fixed_fixed_center_load P=1000 L=400 E=68900MPa nu=0.33 b=20 h=20\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -214,8 +204,8 @@
  {
   "case": "013-thick-tube-pressure",
   "source": "Lame thick-walled cylinder, open ends (axial stress 0): von Mises at the bore",
-  "seconds": 46.47347569465637,
-  "request": "```python\nfrom build123d import *\nfrom engagent.cad import save\na = (Align.CENTER, Align.CENTER, Align.MIN)\nsave(Cylinder(50, 200, align=a) - Cylinder(30, 200, align=a))\n```\n```bash\nea make geometry.py --name \"pressurised tube\"\nea analyze last -m steel_generic --slide zmin z --slide point:50,0,0 y --slide point:-50,0,0 y --slide point:0,50,0 x --pressure cyl:30 100 --check \"pressure.thick_cylinder p=100 ri=30 ro=50 -> von_mises_inner@max_von_mises\"\n```",
+  "seconds": 48.87870192527771,
+  "request": "```python\nfrom build123d import *\nfrom engagent.cad import save\na = (Align.CENTER, Align.CENTER, Align.MIN)\nsave(Cylinder(50, 200, align=a) - Cylinder(30, 200, align=a))\n```\n```bash\nea make geometry.py --name \"pressurised tube\"\nea analyze last -m steel_generic --slide zmin z --slide point:50,0,0 y --slide point:-50,0,0 y --slide point:0,50,0 x --pressure cyl:30 100 --check \"pressure.thick_cylinder p=100 ri=30 ro=50 closed_ends=false -> von_mises_inner@max_von_mises\"\n```",
   "answered_by": "rules",
   "checks": [
    {
@@ -231,7 +221,7 @@
  {
   "case": "014-plate-hole-tension",
   "source": "Peterson's Stress Concentration Factors, chart 4.1 (Kt = 2.506 at d/w = 0.2, net section)",
-  "seconds": 134.55860257148743,
+  "seconds": 140.0514326095581,
   "request": "```bash\nea make plate length=200 width=50 thickness=5 center_hole=10 --name \"plate with hole\"\nea analyze last -m steel_generic --slide xmin x --fix point:0,0,0 --slide point:0,50,0 z --force xmax 10000,0,0 --check \"kt.plate_hole_tension P=10000 w=50 d=10 t=5\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -248,7 +238,7 @@
  {
   "case": "015-imperial-cantilever",
   "source": "Roark, Table 8.1 case 1a (cantilever, end load), inch units",
-  "seconds": 25.834850788116455,
+  "seconds": 27.51867914199829,
   "request": "```bash\nea make beam length=203.2 width=25.4 height=6.35 --name \"bar\"\nea analyze last -m al_6061_t6 --fix xmin --force xmax 0,0,-88.9644\n```",
   "answered_by": "rules",
   "checks": [
@@ -265,7 +255,7 @@
  {
   "case": "016-pin-fin",
   "source": "Incropera 3.6.2, fin with convective tip: theta_L/theta_b = 1 / (cosh mL + (h/mk) sinh mL)",
-  "seconds": 1.965590000152588,
+  "seconds": 2.182816505432129,
   "request": "```bash\nea make beam length=50 section=round width=5 height=5 --name \"pin fin\"\nea analyze last -a thermal -m al_6061_t6 --temp xmin 80 --convect cyl:2.5+xmax 50 20 --check \"thermal.fin_straight k=167 h=50 P=15.708 A=19.635 L=50 T_base=80 T_ambient=20 -> T_tip@min_temperature tol=0.03\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -282,7 +272,7 @@
  {
   "case": "017-free-expansion",
   "source": "Free thermal expansion dL = alpha L dT (alpha 12e-6 /K)",
-  "seconds": 4.549850940704346,
+  "seconds": 5.114358901977539,
   "request": "```bash\nea make beam length=500 width=20 height=20 --name \"bar\"\nea analyze last -a thermal_stress -m steel_generic --slide xmin x --fix point:0,0,0 --slide point:0,10,0 z --t0 20 --dT 100 --check \"thermal.free_expansion L=500 cte=12 dT=80 -> growth@max_displacement tol=0.03\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -299,77 +289,21 @@
  {
   "case": "018-cable-comb",
   "source": "dimensions as asked",
-  "seconds": 115.66991782188416,
-  "request": "I will generate the custom CAD geometry for the cable comb using a 60 x 20 x 5 mm plate with five 4 mm wide rounded slots along one edge, spaced evenly at 10 mm intervals, and apply a 1 mm corner fillet for smooth printing. Then, I'll run the 3D-print checks using PLA.\n\n```python\nfrom build123d import *\nfrom engagent.cad import params, save\n\nP = params(\n    length=60.0,\n    width=20.0,\n    height=5.0,\n    slot_w=4.0,\n    slot_depth=12.0,\n    num_slots=5\n)\n\n# Base plate at origin\npart = Box(P.length, P.width, P.height, align=(Align.MIN, Align.MIN, Align.MIN))\n\n# Cut 5 slots into the long edge at Y = P.width\npitch = P.length / (P.num_slots + 1)\nr = P.slot_w / 2.0\n\nfor i in range(1, P.num_slots + 1):\n    cx = i * pitch\n    cy = P.width - P.slot_depth + r\n    cutter_cyl = Pos(cx, cy, P.height / 2.0) * Cylinder(r, P.height + 2.0)\n    box_len = P.slot_depth - r + 2.0\n    cutter_box = Pos(cx, cy + box_len / 2.0, P.height / 2.0) * Box(P.slot_w, box_len, P.height + 2.0)\n    part -= (cutter_cyl + cutter_box)\n\n# Fillet vertical edges for clean printing\npart = fillet(part.edges().filter_by(Axis.Z), 1.0)\n\nsave(part)\n```\n\n```bash\nea make geometry.py --print pla --process fdm --name \"cable comb\"\n```",
-  "answered_by": "gemini-3.5-flash",
-  "checks": [
-   {
-    "metric": "cad.size",
-    "expected": [
-     60,
-     20,
-     5
-    ],
-    "ok": true,
-    "detail": "60x20x5"
-   },
-   {
-    "metric": "cad.valid",
-    "expected": true,
-    "ok": true,
-    "detail": "True"
-   },
-   {
-    "metric": "cad.volume",
-    "expected": {
-     "max": 5900
-    },
-    "ok": true,
-    "detail": "4828 (allowed - .. 5900)"
-   }
-  ],
-  "outcome": "PASS",
-  "detail": "cad.size: 60x20x5; cad.valid: True; cad.volume: 4828 (allowed - .. 5900)"
+  "outcome": "ERROR",
+  "detail": "LLMError: the free daily quota of the AI model (Gemini) is used up; it resets at midnight Pacific time. Meanwhile requests the built-in rules understand still work, and for anything else you can paste docs/CHAT",
+  "seconds": 0.35295915603637695
  },
  {
   "case": "019-d-shaft-knob",
   "source": "dimensions as asked; D-shaft 6 mm with 4.5 mm flat",
-  "seconds": 19.187236070632935,
-  "request": "I will create a custom 3D-printable control knob script using build123d with 12 side grip flutes, top fillet, and a 6 mm D-shaped shaft hole (depth 12 mm). Default material: PETG.\n\n```python\nfrom build123d import *\nfrom engagent.cad import params, save\n\nP = params(\n    diameter=30.0,\n    height=15.0,\n    shaft_d=6.0,\n    shaft_flat=4.5,\n    hole_depth=12.0\n)\n\n# Main knob body\nknob = Cylinder(P.diameter / 2.0, P.height, align=(Align.CENTER, Align.CENTER, Align.MIN))\n\n# Fillet top edge\ntop_edge = knob.edges().filter_by(GeomType.CIRCLE).group_by(Axis.Z)[-1]\nknob = fillet(top_edge, 1.5)\n\n# Cut 12 ergonomic grip flutes on the side\nfor i in range(12):\n    angle = i * (360.0 / 12.0)\n    flute = Rot(0, 0, angle) * Pos(P.diameter / 2.0, 0, P.height / 2.0) * Cylinder(1.2, P.height + 2.0)\n    knob -= flute\n\n# Create 6 mm D-shaft hole (flat depth at 4.5 mm)\nshaft_r = P.shaft_d / 2.0\nflat_y = P.shaft_flat - shaft_r\nshaft_cyl = Cylinder(shaft_r, P.hole_depth, align=(Align.CENTER, Align.CENTER, Align.MIN))\nflat_box = Pos(0, flat_y + 5.0, P.hole_depth / 2.0) * Box(10.0, 10.0, P.hole_depth + 2.0)\nd_hole = shaft_cyl - flat_box\n\nknob -= d_hole\n\nsave(knob)\n```\n\n```bash\nea make geometry.py --print petg --process fdm --name \"control knob\"\n```",
-  "answered_by": "gemini-3.5-flash",
-  "checks": [
-   {
-    "metric": "cad.size",
-    "expected": [
-     30,
-     30,
-     15
-    ],
-    "ok": false,
-    "detail": "29.9x29.9x15"
-   },
-   {
-    "metric": "cad.valid",
-    "expected": true,
-    "ok": true,
-    "detail": "True"
-   },
-   {
-    "metric": "cad.volume",
-    "expected": {
-     "max": 10500
-    },
-    "ok": true,
-    "detail": "9898 (allowed - .. 10500)"
-   }
-  ],
-  "outcome": "FAIL",
-  "detail": "cad.size: 29.9x29.9x15; cad.valid: True; cad.volume: 9898 (allowed - .. 10500)"
+  "outcome": "ERROR",
+  "detail": "LLMError: the free daily quota of the AI model (Gemini) is used up; it resets at midnight Pacific time. Meanwhile requests the built-in rules understand still work, and for anything else you can paste docs/CHAT",
+  "seconds": 23.74561071395874
  },
  {
   "case": "020-shelf-cantilever-udl",
   "source": "Roark, Table 8.1 case 2a (cantilever, uniform load), plus shear",
-  "seconds": 16.73541021347046,
+  "seconds": 17.81284737586975,
   "request": "```bash\nea make beam length=300 width=30 height=10 --name \"cantilever, spread load\"\nea analyze last -m steel_generic --fix xmin --pressure zmax 0.0666667 --check \"beam.cantilever_udl w=2 L=300 E=210000MPa nu=0.3 b=30 h=10\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -386,7 +320,7 @@
  {
   "case": "021-square-tube-cantilever",
   "source": "Roark, Table 8.1 case 1a with the hollow-section inertia (Table A.1), plus thin-wall shear",
-  "seconds": 86.15568923950195,
+  "seconds": 93.79260325431824,
   "request": "```bash\nea make beam length=600 section=rect_tube width=40 height=40 wall=3 --name \"tube cantilever\"\nea analyze last -m al_6061_t6 --fix xmin --force xmax 0,0,-500 --check \"beam.cantilever_end_load P=500 L=600 E=68900MPa nu=0.33 b=40 h=40 t=3\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -403,7 +337,7 @@
  {
   "case": "022-clamped-disc-pressure",
   "source": "Roark, Table 11.2 case 10b (circular plate, fixed edge, uniform pressure)",
-  "seconds": 411.24929022789,
+  "seconds": 416.59777450561523,
   "request": "```python\nfrom build123d import *\nfrom engagent.cad import save\nsave(Cylinder(100, 5, align=(Align.CENTER, Align.CENTER, Align.MIN)))\n```\n```bash\nea make geometry.py --name \"round plate\"\nea analyze last -m steel_generic --fix cyl:100 --pressure zmax 0.1 --check \"plate.circular_uniform q=0.1 r=100 t=5 E=210000MPa nu=0.3 edges=clamped -> deflection@max_displacement\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -420,7 +354,7 @@
  {
   "case": "023-pinned-rod-buckling",
   "source": "Euler buckling, pinned-pinned (K = 1): P_cr = pi^2 E I / L^2",
-  "seconds": 11.51737642288208,
+  "seconds": 12.485353708267212,
   "request": "```bash\nea make beam length=400 section=round width=10 height=10 --name \"column\"\nea analyze last -m al_6061_t6 -a buckling --pin point:0,0,0 --slide point:400,0,0 y --slide point:400,0,0 z --slide point:0,5,0 z --force xmax -1000,0,0 --check \"column.euler_buckling L=400 E=68900MPa D=10 ends=pinned_pinned\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -437,7 +371,7 @@
  {
   "case": "024-simply-supported-frequency",
   "source": "Euler-Bernoulli beam, simply supported, first mode: f = (pi / 2 L^2) sqrt(EI / rho A)",
-  "seconds": 13.031689167022705,
+  "seconds": 14.233634233474731,
   "request": "```bash\nea make beam length=250 width=20 height=10 --name \"simply supported bar (half)\"\nea analyze last -a modal -m steel_generic --slide xmin z --slide point:0,0,0 y --slide xmax x --check \"beam.natural_frequency L=500 E=210000MPa b=20 h=10 density=7850 support=simply_supported\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -454,7 +388,7 @@
  {
   "case": "025-petg-wall-convection",
   "source": "Incropera 3.1, plane wall with fixed temperature and convection (series resistances)",
-  "seconds": 10.04350209236145,
+  "seconds": 10.459015607833862,
   "request": "```bash\nea make plate length=50 width=50 thickness=5 --name \"wall (patch)\"\nea analyze last -a thermal -m petg --temp zmin 60 --convect zmax 10 20 --check \"thermal.wall_conduction_convection k=0.21 L=5 h=10 T_fixed=60 T_ambient=20\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -471,7 +405,7 @@
  {
   "case": "026-heated-plate-in-air",
   "source": "Energy balance, Q = h A_total (T - T_inf); nearly uniform plate (Bi << 1)",
-  "seconds": 113.39841914176941,
+  "seconds": 127.27458310127258,
   "request": "```bash\nea make plate length=100 width=100 thickness=3 --name \"heated plate\"\nea analyze last -a thermal -m al_6061_t6 --heat zmin 5 --convect xmin+xmax+ymin+ymax+zmin+zmax 10 20 --check \"thermal.convection h=10 A=21200 T_ambient=20 heat_flow=5 -> T_surface\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -488,8 +422,8 @@
  {
   "case": "027-box-with-bosses",
   "source": "dimensions as asked; bosses add material inside a 24832 mm3 shell",
-  "seconds": 0.7759931087493896,
-  "request": "```bash\nea make enclosure length=80 width=60 height=30 wall=2 --print petg --name \"box\"\n```",
+  "seconds": 0.8355729579925537,
+  "request": "```bash\nea make enclosure length=80 width=60 height=30 wall=2 floor=2 --print petg --name \"box\"\n```",
   "answered_by": "rules",
   "checks": [
    {
@@ -515,16 +449,16 @@
      "max": 40000
     },
     "ok": true,
-    "detail": "2.984e+04 (allowed 25200 .. 40000)"
+    "detail": "2.819e+04 (allowed 25200 .. 40000)"
    }
   ],
   "outcome": "PASS",
-  "detail": "cad.size: 80x60x30; cad.valid: True; cad.volume: 2.984e+04 (allowed 25200 .. 40000)"
+  "detail": "cad.size: 80x60x30; cad.valid: True; cad.volume: 2.819e+04 (allowed 25200 .. 40000)"
  },
  {
   "case": "028-m3-hex-standoff",
   "source": "dimensions as asked; hexagon (not a cylinder) with an M3 clearance hole",
-  "seconds": 0.1639540195465088,
+  "seconds": 0.18686151504516602,
   "request": "```bash\nea make standoff outer_diameter=5.5 hex_af=5.5 hole=3.4 height=20 --print petg --name \"standoff\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -560,7 +494,7 @@
  {
   "case": "029-printed-l-bracket",
   "source": "dimensions as asked; two 4 mm legs with a hole each",
-  "seconds": 0.22154712677001953,
+  "seconds": 0.4025907516479492,
   "request": "```bash\nea make l_bracket width=20 thickness=4 leg_x=40 leg_z=40 hole_diameter=5 holes_per_leg=1 --print petg --name \"l bracket\"\n```",
   "answered_by": "rules",
   "checks": [
@@ -592,5 +526,240 @@
   ],
   "outcome": "PASS",
   "detail": "cad.size: 20x40x40; cad.valid: True; cad.volume: 6030 (allowed 5000 .. 6050)"
+ },
+ {
+  "case": "030-lfam-tool-panel-pressure",
+  "source": "Euler-Bernoulli beam, simply supported, uniform load: 5 w L^4 / (384 E1 I) + shear w L^2 / (8 k G A); E1 (bead direction) 7414 MPa, PolyCore PETG-1013 TDS",
+  "outcome": "ERROR",
+  "detail": "LLMError: the free daily quota of the AI model (Gemini) is used up; it resets at midnight Pacific time. Meanwhile requests the built-in rules understand still work, and for anything else you can paste docs/CHAT",
+  "seconds": 0.36733222007751465
+ },
+ {
+  "case": "031-lfam-block-z-compression",
+  "source": "Axial bar through the layers: P L / (A E3), E3 (Z) 2492 MPa, PolyCore PETG-1013 TDS",
+  "outcome": "ERROR",
+  "detail": "LLMError: the free daily quota of the AI model (Gemini) is used up; it resets at midnight Pacific time. Meanwhile requests the built-in rules understand still work, and for anything else you can paste docs/CHAT",
+  "seconds": 0.3131217956542969
+ },
+ {
+  "case": "032-lfam-arm-printed-flat",
+  "source": "Cantilever, end load, E1 (bead direction) 7414 MPa: P L^3 / (3 E I) + P L / (k G A)",
+  "outcome": "ERROR",
+  "detail": "LLMError: the free daily quota of the AI model (Gemini) is used up; it resets at midnight Pacific time. Meanwhile requests the built-in rules understand still work, and for anything else you can paste docs/CHAT",
+  "seconds": 0.3011751174926758
+ },
+ {
+  "case": "033-lfam-arm-printed-upright",
+  "source": "Cantilever, end load, E3 (through the layers) 2492 MPa: P L^3 / (3 E I) + P L / (k G A)",
+  "outcome": "ERROR",
+  "detail": "LLMError: the free daily quota of the AI model (Gemini) is used up; it resets at midnight Pacific time. Meanwhile requests the built-in rules understand still work, and for anything else you can paste docs/CHAT",
+  "seconds": 0.2948019504547119
+ },
+ {
+  "case": "034-steel-i-beam-cantilever",
+  "source": "Roark Table 8.1 case 1a with the I-section inertia (Table A.1); web shear P L / (G h tw)",
+  "seconds": 124.1637806892395,
+  "request": "```bash\nea make beam length=1000 section=i width=50 height=100 flange=6 web=4 --name \"I-beam\"\nea analyze last -m steel_generic --fix xmin --force xmax 0,0,-2000 --check \"beam.cantilever_end_load P=2000 L=1000 E=210000MPa nu=0.3 b=50 h=100 tf=6 tw=4\"\n```",
+  "answered_by": "rules",
+  "checks": [
+   {
+    "metric": "max_displacement",
+    "expected": 2.104294311928764,
+    "ok": true,
+    "detail": "2.117 (0.6 % off, tol 6 %)"
+   }
+  ],
+  "outcome": "PASS",
+  "detail": "max_displacement: 2.117 (0.6 % off, tol 6 %)"
+ },
+ {
+  "case": "035-thin-pipe-pressure",
+  "source": "Lame thick-walled cylinder, open ends (Shigley 10th ed. Eq. 3-49 to 3-51): von Mises at the bore; thin-wall hoop p r / t = 31.3 MPa",
+  "seconds": 234.22382831573486,
+  "request": "```python\nfrom build123d import *\nfrom engagent.cad import save\na = (Align.CENTER, Align.CENTER, Align.MIN)\nsave(Cylinder(50, 30, align=a) - Cylinder(47, 30, align=a))\n```\n```bash\nea make geometry.py --name \"pressurised tube\"\nea analyze last -m steel_generic --slide zmin z --slide point:50,0,0 y --slide point:-50,0,0 y --slide point:0,50,0 x --pressure cyl:47 2 --check \"pressure.thick_cylinder p=2 ri=47 ro=50 closed_ends=false -> von_mises_inner@max_von_mises\"\n```",
+  "answered_by": "rules",
+  "checks": [
+   {
+    "metric": "max_von_mises",
+    "expected": 33.4091892046514,
+    "ok": true,
+    "detail": "33.41 (0.0 % off, tol 5 %)"
+   }
+  ],
+  "outcome": "PASS",
+  "detail": "max_von_mises: 33.41 (0.0 % off, tol 5 %)"
+ },
+ {
+  "case": "036-steel-tube-torsion",
+  "source": "Shigley 10th ed. Eq. 4-5: phi = T L / (G J), hollow J; surface displacement r phi",
+  "seconds": 307.98881316185,
+  "request": "```bash\nea make beam length=500 section=tube width=40 height=40 wall=3 --name \"tube\"\nea analyze last -m steel_generic --fix xmin --moment xmax 500,0,0 --check \"torsion.round_shaft T=500 L=500 D=40 d_inner=34 E=210000MPa nu=0.3 -> twist\"\n```",
+  "answered_by": "rules",
+  "checks": [
+   {
+    "metric": "max_displacement",
+    "expected": 0.5153021801053733,
+    "ok": true,
+    "detail": "0.5153 (0.0 % off, tol 5 %)"
+   }
+  ],
+  "outcome": "PASS",
+  "detail": "max_displacement: 0.5153 (0.0 % off, tol 5 %)"
+ },
+ {
+  "case": "037-pipe-clamp-22mm",
+  "source": "dimensions as asked: a seat for a 22 mm pipe (a 25 mm default seat fails)",
+  "seconds": 0.3671910762786865,
+  "request": "```bash\nea make pipe_clamp pipe_d=22 --print petg --name \"pipe clamp\"\n```",
+  "answered_by": "rules",
+  "checks": [
+   {
+    "metric": "cad.valid",
+    "expected": true,
+    "ok": true,
+    "detail": "True"
+   },
+   {
+    "metric": "cad.cylinder",
+    "expected": {},
+    "ok": true,
+    "detail": "1 face(s) of 22 +/- 0.6 mm (want 1); diameters: 4.5, 22, 30"
+   }
+  ],
+  "outcome": "PASS",
+  "detail": "cad.valid: True; cad.cylinder: 1 face(s) of 22 +/- 0.6 mm (want 1); diameters: 4.5, 22, 30"
+ },
+ {
+  "case": "038-bolted-flange",
+  "source": "dimensions as asked; ISO 273 medium clearance for M10 = 11 mm",
+  "seconds": 0.4059944152832031,
+  "request": "```bash\nea make flange thickness=15 outer_diameter=150 bore=50 bolt_circle=120 bolt_count=8 bolt_hole=11 --name \"flange\"\n```",
+  "answered_by": "rules",
+  "checks": [
+   {
+    "metric": "cad.size",
+    "expected": [
+     150,
+     150,
+     15
+    ],
+    "ok": true,
+    "detail": "15x150x150"
+   },
+   {
+    "metric": "cad.cylinder",
+    "expected": {},
+    "ok": true,
+    "detail": "1 face(s) of 50 +/- 0.2 mm (want 1); diameters: 11, 50, 150"
+   },
+   {
+    "metric": "cad.cylinder",
+    "expected": {},
+    "ok": true,
+    "detail": "8 face(s) of 11 +/- 0.6 mm (want 8); diameters: 11, 50, 150"
+   }
+  ],
+  "outcome": "PASS",
+  "detail": "cad.size: 15x150x150; cad.cylinder: 1 face(s) of 50 +/- 0.2 mm (want 1); diameters: 11, 50, 150; cad.cylinder: 8 face(s) of 11 +/- 0.6 mm (want 8); diameters: 11, 50, 150"
+ },
+ {
+  "case": "039-scan-ornament",
+  "source": "Stanford bunny scan (Stanford 3D Scanning Repository, via trimesh's test models): open bottom, non-manifold edges, metres, Y-up. Must come out upright, watertight, 60 mm tall and solid",
+  "seconds": 17.215888500213623,
+  "request": "```bash\nea make /home/runner/work/EngineeringAgent/EngineeringAgent/benchmarks/039-scan-ornament/scan.ply --size ,,60 --flat-base 1 --pocket 10.2,3.2@0,0 --up y --print pla\n```",
+  "answered_by": "rules",
+  "checks": [
+   {
+    "metric": "cad.valid",
+    "expected": true,
+    "ok": true,
+    "detail": "True"
+   },
+   {
+    "metric": "cad.height",
+    "expected": 60,
+    "ok": true,
+    "detail": "60 (0.0 % off, tol 1 %)"
+   },
+   {
+    "metric": "cad.volume",
+    "expected": {
+     "min": 35000,
+     "max": 65000
+    },
+    "ok": true,
+    "detail": "4.821e+04 (allowed 35000 .. 65000)"
+   }
+  ],
+  "outcome": "PASS",
+  "detail": "cad.valid: True; cad.height: 60 (0.0 % off, tol 1 %); cad.volume: 4.821e+04 (allowed 35000 .. 65000)"
+ },
+ {
+  "case": "040-invar-aluminium-bimetal",
+  "source": "Timoshenko, Analysis of bi-metal thermostats, J. Opt. Soc. Am. 11 (1925) 233; Invar 36 mean CTE from the Special Metals NILO 36 table",
+  "seconds": 319.05431032180786,
+  "request": "```json\n{\n \"title\": \"2 mm invar_36 bonded to 2 mm al_6061_t6, heated by 100 C\",\n \"analysis\": \"thermal_stress\",\n \"initial_temperature\": 20.0,\n \"parts\": [\n  {\n   \"name\": \"layer1\",\n   \"material\": \"invar_36\",\n   \"geometry\": {\n    \"template\": \"beam\",\n    \"params\": {\n     \"length\": 100.0,\n     \"width\": 10.0,\n     \"height\": 2.0\n    },\n    \"position\": [\n     0,\n     0,\n     -1.0\n    ],\n    \"step\": \"layer1.step\"\n   }\n  },\n  {\n   \"name\": \"layer2\",\n   \"material\": \"al_6061_t6\",\n   \"geometry\": {\n    \"template\": \"beam\",\n    \"params\": {\n     \"length\": 100.0,\n     \"width\": 10.0,\n     \"height\": 2.0\n    },\n    \"position\": [\n     0,\n     0,\n     1.0\n    ],\n    \"step\": \"layer2.step\"\n   }\n  }\n ],\n \"mesh\": {\n  \"size\": 1.0\n },\n \"sets\": {\n  \"l1_top\": {\n   \"part\": \"layer1\",\n   \"plane\": \"z\",\n   \"at\": 0\n  },\n  \"l2_bot\": {\n   \"part\": \"layer2\",\n   \"plane\": \"z\",\n   \"at\": 0\n  },\n  \"pA\": {\n   \"point\": [\n    0,\n    -5.0,\n    0\n   ]\n  },\n  \"pB\": {\n   \"point\": [\n    0,\n    5.0,\n    0\n   ]\n  },\n  \"pC\": {\n   \"point\": [\n    0,\n    0,\n    -2.0\n   ]\n  },\n  \"tip\": {\n   \"part\": \"layer2\",\n   \"plane\": \"x\",\n   \"at\": 100.0\n  }\n },\n \"interactions\": [\n  {\n   \"type\": \"tie\",\n   \"master\": \"l1_top\",\n   \"slave\": \"l2_bot\"\n  }\n ],\n \"constraints\": [\n  {\n   \"type\": \"displacement\",\n   \"on\": \"pA\",\n   \"x\": 0,\n   \"y\": 0,\n   \"z\": 0\n  },\n  {\n   \"type\": \"displacement\",\n   \"on\": \"pB\",\n   \"x\": 0,\n   \"z\": 0\n  },\n  {\n   \"type\": \"displacement\",\n   \"on\": \"pC\",\n   \"x\": 0\n  }\n ],\n \"loads\": [\n  {\n   \"type\": \"temperature_change\",\n   \"value\": 120.0\n  }\n ],\n \"probes\": {\n  \"tip\": {\n   \"set\": \"tip\"\n  }\n },\n \"hand_calcs\": [\n  {\n   \"name\": \"Bimetal strip end deflection (Timoshenko)\",\n   \"calc\": \"tool.bimetal_strip\",\n   \"inputs\": {\n    \"t1\": 2.0,\n    \"t2\": 2.0,\n    \"mat1\": \"invar_36\",\n    \"mat2\": \"al_6061_t6\",\n    \"dT\": 100.0,\n    \"L\": 100.0,\n    \"T_from\": 20.0,\n    \"support\": \"cantilever\"\n   },\n   \"output\": \"deflection\",\n   \"metric\": \"probe.tip.uz\",\n   \"tol\": 0.05\n  }\n ]\n}\n```",
+  "answered_by": "rules",
+  "checks": [
+   {
+    "metric": "max_displacement",
+    "expected": 4.0050657749571,
+    "ok": true,
+    "detail": "3.964 (1.0 % off, tol 6 %)"
+   }
+  ],
+  "outcome": "PASS",
+  "detail": "max_displacement: 3.964 (1.0 % off, tol 6 %)"
+ },
+ {
+  "case": "041-invar-tool-bar-350C",
+  "source": "Free expansion with the mean (secant) CTE 20-350 C = 7.2 um/m/K (Special Metals NILO 36 bulletin SMC-031); the room-temperature CTE would give 0.25 mm",
+  "seconds": 5.167523145675659,
+  "request": "```bash\nea make beam length=500 width=20 height=20 --name \"bar\"\nea analyze last -a thermal_stress -m invar_36 --slide xmin x --fix point:0,0,0 --slide point:0,10,0 z --t0 20 --dT 350 --check \"thermal.free_expansion L=500 material=invar_36 T0=20 dT=330 -> growth@max_displacement tol=0.03\"\n```",
+  "answered_by": "rules",
+  "checks": [
+   {
+    "metric": "max_displacement",
+    "expected": 1.188,
+    "ok": true,
+    "detail": "1.188 (0.0 % off, tol 3 %)"
+   }
+  ],
+  "outcome": "PASS",
+  "detail": "max_displacement: 1.188 (0.0 % off, tol 3 %)"
+ },
+ {
+  "case": "042-invar-tool-face-autoclave",
+  "source": "Roark's Formulas, Table 11.4 case 8a (all edges clamped, uniform pressure, a/b = 1: alpha = 0.0138); E 140 GPa (Special Metals NILO 36); thin-plate theory - the 10 mm face adds a little shear",
+  "seconds": 511.8650333881378,
+  "request": "```bash\nea make plate length=300 width=300 thickness=10 --name \"panel\"\nea analyze last -m invar_36 --fix xmin --fix xmax --fix ymin --fix ymax --pressure zmax 0.7\n```",
+  "answered_by": "rules",
+  "checks": [
+   {
+    "metric": "max_displacement",
+    "expected": 0.5588999999999998,
+    "ok": true,
+    "detail": "0.572 (2.3 % off, tol 8 %)"
+   }
+  ],
+  "outcome": "PASS",
+  "detail": "max_displacement: 0.572 (2.3 % off, tol 8 %)"
+ },
+ {
+  "case": "043-cf-peek-spring-in",
+  "source": "Radford & Diefendorf (1993) spring-in, thermal part: d_theta = theta (a_I - a_T) dT / (1 + a_T dT), laminate CTEs by CLT (Jones); validated in examples/11 (0.00 %); thesis check: Kappel 2013",
+  "seconds": 26.22732710838318,
+  "request": "```json\n{\n \"title\": \"Spring-in of a 90 degree cf_peek_ud [0/45/-45/90]2s bend, R10, cooled 310 -> 20 C\",\n \"analysis\": \"thermal_stress\",\n \"geometry\": {\n  \"template\": \"curved_laminate\",\n  \"params\": {\n   \"inner_radius\": 10.0,\n   \"thickness\": 2.24,\n   \"arc_deg\": 90.0,\n   \"width\": 6\n  }\n },\n \"material\": {\n  \"laminate\": {\n   \"lamina\": \"cf_peek_ud\",\n   \"layup\": \"[0/45/-45/90]2s\"\n  }\n },\n \"orientation\": {\n  \"system\": \"cylindrical\",\n  \"origin\": [\n   0,\n   0,\n   0\n  ],\n  \"axis\": [\n   0,\n   1,\n   0\n  ]\n },\n \"mesh\": {\n  \"size\": 0.7\n },\n \"initial_temperature\": 310.0,\n \"convergence\": {\n  \"metrics\": [\n   \"max_displacement\",\n   \"angle.spring_in\"\n  ]\n },\n \"sets\": {\n  \"start\": \"zmin\",\n  \"end\": \"xmin\"\n },\n \"constraints\": [\n  {\n   \"type\": \"minimal\"\n  }\n ],\n \"loads\": [\n  {\n   \"type\": \"temperature_change\",\n   \"value\": 20.0\n  }\n ],\n \"angles\": {\n  \"spring_in\": {\n   \"between\": [\n    \"start\",\n    \"end\"\n   ]\n  }\n },\n \"hand_calcs\": [\n  {\n   \"name\": \"Spring-in angle (Radford)\",\n   \"calc\": \"composite.spring_in\",\n   \"inputs\": {\n    \"angle\": 90.0,\n    \"alpha_inplane\": \"2.70098 um/m/K\",\n    \"alpha_thickness\": \"38.5812 um/m/K\",\n    \"dT\": -290.0\n   },\n   \"output\": \"delta_angle\",\n   \"metric\": \"angle.spring_in\",\n   \"tol\": 0.05\n  }\n ]\n}\n```",
+  "answered_by": "rules",
+  "checks": [
+   {
+    "metric": "angle.spring_in",
+    "expected": 0.9470689777982688,
+    "ok": true,
+    "detail": "-0.947 (0.0 % off, tol 5 %)"
+   }
+  ],
+  "outcome": "PASS",
+  "detail": "angle.spring_in: -0.947 (0.0 % off, tol 5 %)"
  }
 ]
