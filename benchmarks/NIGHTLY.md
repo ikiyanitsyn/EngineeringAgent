@@ -308,3 +308,7 @@ toolkit absorbing the slips any AI makes, not a different answer.
   spring-in recipe now converges on the angle and displacement (PASS).
 - CI had been red since 11-30 (solver test expected an under-held part to reach the solver; the rigid-body precheck now
   stops it first with a clear error). Test updated; solver suite 30 / 30, CI green.
+- Live plain-English check (issue #27, no commands, phone-style): "6061 L-bracket 6 mm, bolted through the base, 300 N
+  pulling the upright holes, SF 2?" -> bot wrote the request, built the bracket, FEA: safety factor 5.28 (design stress
+  52.3 MPa), reaction 300 N, bound check consistent. REVIEW only for a genuine sharp inside corner at the hole (honest).
+  Note: the wording was close to the prompt-sheet example, so this checks the plumbing more than the model's reading.
