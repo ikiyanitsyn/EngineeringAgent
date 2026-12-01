@@ -312,3 +312,9 @@ toolkit absorbing the slips any AI makes, not a different answer.
   pulling the upright holes, SF 2?" -> bot wrote the request, built the bracket, FEA: safety factor 5.28 (design stress
   52.3 MPa), reaction 300 N, bound check consistent. REVIEW only for a genuine sharp inside corner at the hole (honest).
   Note: the wording was close to the prompt-sheet example, so this checks the plumbing more than the model's reading.
+- Live casual-wording check (issue #28, Gemini 3.5 Flash): "2 inch OD, 1/4 wall steel pipe, 1 m out of a wall, 80 kg on
+  the end" -> round tube built right (886.7 cm^3), FEA sag 5.584 mm vs hand 5.574 mm, design stress 86.3 MPa vs 89.2,
+  SF 2.9. Gap: it bounded against a SOLID square bar (FEA 2.4x estimate) because the sheet listed only `b h` for beam
+  calcs. Sheet now lists the section inputs (D | D t | b h t | b h tf tw); with `D=50.8 t=6.35` the check PASSes, 0.3 %.
+  Remaining WARN: one sliver element - the auto mesh floor (diagonal / 150) exceeds the 6.35 mm wall on a 1 m part;
+  kept on purpose (finer meshes ran out of memory on long thin pipes).

@@ -55,6 +55,8 @@ ea analyze <last|template> [name=value ...] -m MATERIAL [supports] [loads] [opti
              It only checks the FEA is on the expected side (a simple model misses flexibility and stress
              raisers, so FEA >= estimate), so it can never make a correct FEA look wrong. Say so in the plan.
              Add "-> stress@max_von_mises" for a stress bound. Every analysis gets a --check or a --bound.
+             Beam calcs take the section you built: rectangle b h | round bar D | round tube / pipe D t |
+             rectangular tube b h t | I-beam b h tf tw. A plain beam of any of these is a --check, not a --bound.
              Useful: beam.cantilever_end_load P L E b h | beam.simply_supported_center_load P L E b h |
              beam.natural_frequency L E b h density | column.euler_buckling L E b h ends=fixed_free |
              axial.bar P L A E | thermal.wall_conduction_convection k L h T_fixed T_ambient |
