@@ -1,0 +1,6 @@
+I will generate the 6 mm thick 6061-T6 aluminium L-bracket and run a structural FEA with 300 N pulling away from the wall, checking for a minimum safety factor of 2 against a cantilever hand calculation bound.
+
+```bash
+ea make l_bracket thickness=6 --name "shelf bracket"
+ea analyze last -m al_6061_t6 --fix hole:6.6@40,20,0 --force hole:6.6@0,20,40 -300,0,0 --sf 2 --bound "beam.cantilever_end_load P=300 L=40 E=69GPa b=40 h=6"
+```
