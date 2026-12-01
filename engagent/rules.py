@@ -1283,6 +1283,8 @@ def _spring_in(user_text: str, t: str) -> dict | None:
            "material": {"laminate": {"lamina": lam, "layup": layup}},
            "orientation": {"system": "cylindrical", "origin": [0, 0, 0], "axis": [0, 1, 0]},
            "mesh": {"size": round(max(th / 3.2, 0.3), 3)}, "initial_temperature": T_sf,
+           # the answer is the angle: converge on it and the stiffness, not on the (tiny, free-body) stress
+           "convergence": {"metrics": ["max_displacement", "angle.spring_in"]},
            "sets": {"start": "zmin", "end": "xmin"}, "constraints": [{"type": "minimal"}],
            "loads": [{"type": "temperature_change", "value": T_room}],      # the FINAL temperature
            "angles": {"spring_in": {"between": ["start", "end"]}},
