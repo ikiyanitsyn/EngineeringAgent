@@ -303,3 +303,8 @@ toolkit absorbing the slips any AI makes, not a different answer.
 - Re-asked with the updated sheet: 039 PASS (height 60.0 mm, 0.0 %), 043 PASS (spring-in 0.947 deg, 0.0 %),
   both via `ea ask`. Final: **43 / 43**.
 - A bare `ea ask` named in a reply's prose was flagged as a disallowed command; now ignored (test added).
+- Live end-to-end check (issue #26): Sonnet's pasted reply -> GitHub issue -> bot -> spring-in 0.947 deg, Radford 0.0 %,
+  plots + PDF + viewer. Its REVIEW came from the stress-convergence check on a ~0.3 MPa free-body corner stress; the
+  spring-in recipe now converges on the angle and displacement (PASS).
+- CI had been red since 11-30 (solver test expected an under-held part to reach the solver; the rigid-body precheck now
+  stops it first with a clear error). Test updated; solver suite 30 / 30, CI green.
