@@ -1,0 +1,477 @@
+{
+ "engagent_version": "0.1.0",
+ "name": "56-spring-in-of-a-90-degree-cf-peek-i26",
+ "title": "Spring-in of a 90 degree cf_peek_ud [0/45/-45/90]2s bend, R10, cooled 310 -> 20 C",
+ "description": "",
+ "analysis": "thermal_stress",
+ "units": "metric",
+ "standard": "iso",
+ "status": "ok",
+ "verdict": "REVIEW",
+ "solver": {
+  "version": "2.21",
+  "seconds": 0.91,
+  "errors": [],
+  "warnings": [],
+  "command": "ccx -i job",
+  "tail": ""
+ },
+ "mesh": {
+  "nodes": 6935,
+  "elements": 3941,
+  "element_type": "C3D10",
+  "size_mm": 0.7,
+  "parts": [
+   "part"
+  ],
+  "bbox_min": [
+   5.506706202141e-16,
+   -3.0,
+   -3.664069179088e-15
+  ],
+  "bbox_max": [
+   12.24,
+   3.0000000000000053,
+   12.240000000000002
+  ],
+  "volume_mm3": 234.75673151233977,
+  "quality_min": 0.300749732971583,
+  "quality_mean": 0.8140547155683459,
+  "quality_below_0p1": 0
+ },
+ "parts": [
+  {
+   "name": "part",
+   "geometry": "part.step",
+   "material": {
+    "key": "laminate_cf_peek_ud",
+    "name": "Smeared laminate of CF/PEEK UD tape (AS4/APC-2 type) (16 plies, 2.24 mm)",
+    "family": "tp_composite",
+    "orthotropic": true,
+    "properties": {
+     "E1": "54.09 GPa",
+     "E2": "54.09 GPa",
+     "E3": "10.3 GPa",
+     "nu12": "0.30438",
+     "nu13": "0.312246",
+     "nu23": "0.312246",
+     "G12": "20.74 GPa",
+     "G13": "4.7 GPa",
+     "G23": "4.7 GPa",
+     "cte1": "2.701 um/m/K",
+     "cte2": "2.701 um/m/K",
+     "cte3": "38.58 um/m/K",
+     "density": "1600 kg/m^3",
+     "cp": "1100 J/kg/K",
+     "Tg": "143 degC",
+     "Tm": "343 degC",
+     "T_process": "385 degC",
+     "T_stress_free": "310 degC",
+     "k1": "2.775 W/m/K",
+     "k2": "2.775 W/m/K",
+     "k3": "0.55 W/m/K"
+    },
+    "meta": {
+     "layup": [
+      0.0,
+      45.0,
+      -45.0,
+      90.0,
+      0.0,
+      45.0,
+      -45.0,
+      90.0,
+      90.0,
+      -45.0,
+      45.0,
+      0.0,
+      90.0,
+      -45.0,
+      45.0,
+      0.0
+     ],
+     "lamina": "cf_peek_ud",
+     "thickness_mm": 2.24,
+     "notes": []
+    }
+   },
+   "orientation": {
+    "system": "cylindrical",
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  }
+ ],
+ "sets": {
+  "start": {
+   "area": 13.440000000000003,
+   "faces": [
+    5
+   ],
+   "nodes": 195,
+   "centroid": [
+    11.120000000000001,
+    2.4368734543483715e-16,
+    -6.549147641805819e-16
+   ]
+  },
+  "end": {
+   "area": 13.439999999999994,
+   "faces": [
+    3
+   ],
+   "nodes": 195,
+   "centroid": [
+    7.964253558477115e-16,
+    4.568105153405594e-15,
+    11.120000000000005
+   ]
+  }
+ },
+ "constraints": [
+  "Minimal 3-2-1 restraint (rigid-body motion only)"
+ ],
+ "loads": [
+  "Uniform temperature 20 degC from stress-free 310 degC"
+ ],
+ "interactions": [],
+ "notes": [
+  "3-2-1 minimal restraint applied (rigid-body motion only)."
+ ],
+ "initial_temperature": 310.0,
+ "metrics": {
+  "max_displacement": {
+   "value": 0.07383408930824704,
+   "kind": "length",
+   "label": "Maximum displacement",
+   "location": [
+    7.494838410782e-16,
+    3.0,
+    12.24
+   ],
+   "vector": [
+    -0.00991751,
+    -0.00469959,
+    -0.0730139
+   ]
+  },
+  "max_ux": {
+   "value": -0.0250646,
+   "kind": "length",
+   "label": "Largest ux",
+   "location": [
+    12.24,
+    -0.3333333333333348,
+    -2.9239204960046663e-15
+   ]
+  },
+  "max_uy": {
+   "value": -0.0047,
+   "kind": "length",
+   "label": "Largest uy",
+   "location": [
+    10.476031612054257,
+    3.0000000000000004,
+    1.384186672526172
+   ]
+  },
+  "max_uz": {
+   "value": -0.0730155,
+   "kind": "length",
+   "label": "Largest uz",
+   "location": [
+    1.048050535246e-15,
+    0.3333333333333326,
+    12.24
+   ]
+  },
+  "peak_von_mises": {
+   "value": 0.28330897924675225,
+   "kind": "pressure",
+   "label": "Peak von Mises stress (anywhere)",
+   "location": [
+    10.848369486022197,
+    1.8394848234003724,
+    0.0
+   ],
+   "in_exclusion": false
+  },
+  "max_von_mises": {
+   "value": 0.28330897924675225,
+   "kind": "pressure",
+   "label": "Design von Mises stress (away from supports/contacts)",
+   "location": [
+    10.848369486022197,
+    1.8394848234003724,
+    0.0
+   ]
+  },
+  "max_principal": {
+   "value": 0.3210932315359145,
+   "kind": "pressure",
+   "label": "Maximum principal stress (design zone)",
+   "location": [
+    10.848369486022197,
+    1.8394848234003724,
+    0.0
+   ]
+  },
+  "min_principal": {
+   "value": -0.2189598688847915,
+   "kind": "pressure",
+   "label": "Minimum principal stress (design zone)",
+   "location": [
+    10.879937036625442,
+    1.092289907229113,
+    0.4879596723055436
+   ]
+  },
+  "reaction_total": {
+   "value": 1.3509028993575113e-11,
+   "kind": "force",
+   "label": "Total reaction force",
+   "vector": [
+    6.34254e-12,
+    -8.734202e-12,
+    -8.122793e-12
+   ]
+  },
+  "angle.spring_in": {
+   "value": -0.9470489035648342,
+   "kind": "angle",
+   "label": "Change of angle between 'start' and 'end'",
+   "initial": 90.00000000000001
+  }
+ },
+ "hand_calcs": [
+  {
+   "name": "Spring-in angle (Radford)",
+   "calc": "composite.spring_in",
+   "output": "delta_angle",
+   "formulas": [
+    "d_theta = theta [ (a_I - a_T) dT / (1 + a_T dT) + (phi_I - phi_T) / (1 + phi_T) ]",
+    "a_I, a_T = in-plane (circumferential) and through-thickness CTE",
+    "phi_I, phi_T = in-plane and through-thickness crystallisation/cure shrinkage strains",
+    "tip_offset ~ flange * d_theta (rad)"
+   ],
+   "reference": "Radford & Rennick, J. Reinforced Plastics & Composites 19 (2000) 621; Nelson & Cairns, ICCM-7 (1989)",
+   "inputs": {
+    "angle": "90 deg",
+    "alpha_inplane": "2.701 um/m/K",
+    "alpha_thickness": "38.58 um/m/K",
+    "dT": "-290 K",
+    "shrinkage_inplane": "0",
+    "shrinkage_thickness": "0"
+   },
+   "notes": [
+    "theta = arc angle swept by the bend, e.g. 90 deg for an L-section.",
+    "dT = room temperature minus stress-free temperature (negative for cool-down). A positive d_theta means the arc angle grows, i.e. the flanges close ('spring-in').",
+    "Geometric effect only; tool-part interaction and through-thickness gradients add to it."
+   ],
+   "all_outputs": {
+    "delta_angle": "0.9471 deg",
+    "thermal_part": "0.9471 deg",
+    "shrinkage_part": "0 deg"
+   },
+   "expected": 0.9470700810613187,
+   "kind": "angle",
+   "metric": "angle.spring_in",
+   "fea": -0.9470489035648342,
+   "diff": 2.2361065889471245e-05,
+   "tol": 0.05,
+   "status": "PASS"
+  }
+ ],
+ "checks": [
+  {
+   "id": "solver",
+   "name": "Solver finished without errors",
+   "status": "PASS",
+   "detail": "CalculiX 2.21, 0.9 s, no warnings"
+  },
+  {
+   "id": "units",
+   "name": "Unit set and material values",
+   "status": "PASS",
+   "detail": "deck written in mm, tonne, s, N, MPa, mJ, mW, degC; inputs read as metric"
+  },
+  {
+   "id": "mesh",
+   "name": "Mesh quality",
+   "status": "PASS",
+   "detail": "6,935 nodes, 3,941 C3D10, size 0.7 mm, min quality (SICN) 0.30"
+  },
+  {
+   "id": "equilibrium",
+   "name": "Reactions balance the applied load",
+   "status": "INFO",
+   "detail": "net reaction (6.343e-12, -8.734e-12, -8.123e-12) N (self-equilibrated or displacement-driven load)"
+  },
+  {
+   "id": "hand_calc",
+   "name": "Agreement with hand calculation",
+   "status": "PASS",
+   "detail": "Spring-in angle (Radford): 0.00 % (tol 5 %)"
+  },
+  {
+   "id": "convergence",
+   "name": "Mesh convergence (size x0.5, change < 5 %)",
+   "status": "WARN",
+   "detail": "max_displacement: 0.04 %; max_von_mises: 294.21 %; angle.spring_in: 0.00 % (for information, not required: peak_von_mises 294.2 %). Displacements converged but the maximum stress keeps rising as the mesh is refined: it sits at a sharp inside corner or edge (a stress singularity, near (10.85, 1.839, 0) mm), so its value depends on the mesh, not on the design. Model the real fillet radius there (and refine the mesh around it) to get a usable peak stress; the stiffness and the stress away from that corner are reliable."
+  },
+  {
+   "id": "singularity",
+   "name": "Stress singularities identified and excluded",
+   "status": "WARN",
+   "detail": "peak stress 0.2833 MPa is in the design zone but changed 294.2 % on refinement: likely a sharp corner or point load - add a fillet/refinement there or exclude it explicitly"
+  },
+  {
+   "id": "linearity",
+   "name": "Linear analysis is valid",
+   "status": "PASS",
+   "detail": "small displacement and stress below yield"
+  }
+ ],
+ "convergence": {
+  "ratio": 0.5,
+  "tol": 0.05,
+  "rows": [
+   {
+    "metric": "max_displacement",
+    "coarse": 0.07383408930824704,
+    "fine": 0.07380692291348082,
+    "kind": "length",
+    "change": 0.00036807380248156634,
+    "required": true
+   },
+   {
+    "metric": "max_von_mises",
+    "coarse": 0.28330897924675225,
+    "fine": 0.07186774718246426,
+    "kind": "pressure",
+    "change": 2.942087937269859,
+    "required": true
+   },
+   {
+    "metric": "peak_von_mises",
+    "coarse": 0.28330897924675225,
+    "fine": 0.07186774718246426,
+    "kind": "pressure",
+    "change": 2.942087937269859,
+    "required": false
+   },
+   {
+    "metric": "angle.spring_in",
+    "coarse": -0.9470489035648342,
+    "fine": -0.9470444288425739,
+    "kind": "angle",
+    "change": 4.724933829928583e-06,
+    "required": true
+   }
+  ],
+  "coarse": {
+   "size": 0.7,
+   "nodes": 6935,
+   "elements": 3941
+  },
+  "fine": {
+   "size": 0.35,
+   "nodes": 41750,
+   "elements": 26735
+  }
+ },
+ "fatigue": null,
+ "history": null,
+ "frequencies": [],
+ "buckling_factors": [],
+ "exclusion": {
+  "distance": 1.4,
+  "sets": []
+ },
+ "criteria": {},
+ "gdt": null,
+ "runtime_s": 23.8,
+ "job": {
+  "title": "Spring-in of a 90 degree cf_peek_ud [0/45/-45/90]2s bend, R10, cooled 310 -> 20 C",
+  "analysis": "thermal_stress",
+  "geometry": {
+   "template": "curved_laminate",
+   "params": {
+    "inner_radius": 10.0,
+    "thickness": 2.24,
+    "arc_deg": 90.0,
+    "width": 6
+   }
+  },
+  "material": {
+   "laminate": {
+    "lamina": "cf_peek_ud",
+    "layup": "[0/45/-45/90]2s"
+   }
+  },
+  "orientation": {
+   "system": "cylindrical",
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ]
+  },
+  "mesh": {
+   "size": 0.7
+  },
+  "initial_temperature": 310.0,
+  "sets": {
+   "start": "zmin",
+   "end": "xmin"
+  },
+  "constraints": [
+   {
+    "type": "minimal"
+   }
+  ],
+  "loads": [
+   {
+    "type": "temperature_change",
+    "value": 20.0
+   }
+  ],
+  "angles": {
+   "spring_in": {
+    "between": [
+     "start",
+     "end"
+    ]
+   }
+  },
+  "hand_calcs": [
+   {
+    "name": "Spring-in angle (Radford)",
+    "calc": "composite.spring_in",
+    "inputs": {
+     "angle": 90.0,
+     "alpha_inplane": "2.70098 um/m/K",
+     "alpha_thickness": "38.5812 um/m/K",
+     "dT": -290.0
+    },
+    "output": "delta_angle",
+    "metric": "angle.spring_in",
+    "tol": 0.05
+   }
+  ],
+  "name": "56-spring-in-of-a-90-degree-cf-peek-i26"
+ }
+}
