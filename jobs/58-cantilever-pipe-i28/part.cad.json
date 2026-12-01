@@ -1,0 +1,63 @@
+{
+ "valid": true,
+ "solids": 1,
+ "faces": 4,
+ "edges": 6,
+ "volume": 886738.0884206211,
+ "area": 281061.0630809738,
+ "bbox_min": [
+  0.0,
+  -25.4,
+  -25.4
+ ],
+ "bbox_max": [
+  1000.0,
+  25.4,
+  25.4
+ ],
+ "bbox_size": [
+  1000.0,
+  50.8,
+  50.8
+ ],
+ "center_of_mass": [
+  500.0,
+  3.5446923171256263e-15,
+  -1.4173975443335407e-15
+ ],
+ "inertia_unit_density": [
+  [
+   446943707.1292591,
+   -4.5495107769966125e-07,
+   -5.071639825584395e-08
+  ],
+  [
+   -4.5495107769966125e-07,
+   74118312555.28302,
+   2.172239198999659e-08
+  ],
+  [
+   -5.071639825584395e-08,
+   2.172239198999659e-08,
+   74118312555.28308
+  ]
+ ],
+ "face_types": {
+  "cylinder": 2,
+  "plane": 2
+ },
+ "cylinder_diameters": [
+  {
+   "diameter": 38.1,
+   "faces": 1
+  },
+  {
+   "diameter": 50.8,
+   "faces": 1
+  }
+ ],
+ "files": [
+  "/home/runner/work/EngineeringAgent/EngineeringAgent/jobs/58-cantilever-pipe-i28/part.step"
+ ],
+ "template": "beam"
+}

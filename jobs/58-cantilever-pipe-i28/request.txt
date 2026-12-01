@@ -1,0 +1,6 @@
+I will build a 1 m long steel pipe with 2" (50.8 mm) OD and 1/4" (6.35 mm) wall thickness using the beam template with a tube section. Then I will run a static FEA fixed at the wall (`xmin`) under an 80 kg (784.8 N) load at the tip (`xmax`) and compare against a cantilever beam model.
+
+```bash
+ea make beam length=1000 width=50.8 height=50.8 section=tube wall=6.35 --name "cantilever pipe"
+ea analyze last -m steel_generic --fix xmin --force xmax 0,0,-784.8 --bound "beam.cantilever_end_load P=784.8 L=1000 E=210GPa b=50.8 h=50.8 -> stress@max_von_mises"
+```
