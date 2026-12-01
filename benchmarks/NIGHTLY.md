@@ -318,3 +318,7 @@ toolkit absorbing the slips any AI makes, not a different answer.
   calcs. Sheet now lists the section inputs (D | D t | b h t | b h tf tw); with `D=50.8 t=6.35` the check PASSes, 0.3 %.
   Remaining WARN: one sliver element - the auto mesh floor (diagonal / 150) exceeds the 6.35 mm wall on a 1 m part;
   kept on purpose (finer meshes ran out of memory on long thin pipes).
+- Full GitHub bench run 12-01 01:13 UTC: rules **36 / 36 PASS** on CI hardware (every rules case, tooling and spring-in
+  included). The 7 model cases stopped on Gemini's free daily quota (spent by the live issue checks #27 / #28); the
+  error message is the friendly one and later cases failed fast (0 s). Those 7 were answered by Sonnet from the sheet
+  (43 / 43 above); re-run Gemini on them after midnight Pacific: bench workflow, only = the case name.
