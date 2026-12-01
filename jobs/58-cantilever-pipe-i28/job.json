@@ -1,0 +1,63 @@
+{
+ "name": "58-cantilever-pipe-i28",
+ "units": "metric",
+ "analysis": "static",
+ "title": "static analysis of part",
+ "geometry": {
+  "template": "beam",
+  "params": {
+   "length": 1000,
+   "width": 50.8,
+   "height": 50.8,
+   "section": "tube",
+   "wall": 6.35
+  }
+ },
+ "material": "steel_generic",
+ "sets": {
+  "xmin": "xmin",
+  "xmax": "xmax"
+ },
+ "constraints": [
+  {
+   "type": "fixed",
+   "on": "xmin"
+  }
+ ],
+ "loads": [
+  {
+   "type": "force",
+   "on": "xmax",
+   "value": [
+    0.0,
+    0.0,
+    -784.8
+   ]
+  }
+ ],
+ "probes": {
+  "xmax": {
+   "set": "xmax"
+  }
+ },
+ "criteria": {
+  "yield_sf": 1.5
+ },
+ "hand_calcs": [
+  {
+   "name": "Estimate: Cantilever, point load P at the free end (stress)",
+   "calc": "beam.cantilever_end_load",
+   "inputs": {
+    "P": 784.8,
+    "L": 1000,
+    "E": "210GPa",
+    "b": 50.8,
+    "h": 50.8
+   },
+   "output": "stress",
+   "tol": 0.05,
+   "bound": "lower",
+   "metric": "max_von_mises"
+  }
+ ]
+}
