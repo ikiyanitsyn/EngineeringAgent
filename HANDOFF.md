@@ -1,6 +1,6 @@
 # Handoff - EngineeringAgent (keep current; read this first in a new chat or with another AI)
 
-Updated: 2026-11-29. Branch with all work: `claude/wonderful-cerf-u9mbnt` (public repository).
+Updated: 2026-12-15. Branch with all work: `claude/wonderful-cerf-u9mbnt` (public repository).
 
 ## What this is
 Plain English -> CAD (build123d), 3D-print check, FEA (Gmsh + CalculiX), hand checks and a PDF report. Any
@@ -58,7 +58,10 @@ a local text-to-3D model) has to run while Qwen is off.
    Qwen launcher to run Hunyuan3D-2 locally (`docs/LOCAL-AI-OPENCODE.md` section 11).
 3. Composites / tooling: next - Invar weld / thermal-cycling guidance (no open data found). Laminate CTE in
    tool.compensation is done (a layup in the request, e.g. "quasi-isotropic", goes through CLT).
-4. Gemini re-run of the 7 model cases (free quota resets after midnight Pacific); the Sonnet sheet round is 43 / 43.
+4. Done 12-15: full GitHub bench 42 / 43 (Gemini 6 / 7); knob size fixed in the sheet; 030 tool panel is the one
+   case Gemini (3.5 flash) still misses at times. See benchmarks/NIGHTLY.md.
+5. PC Qwen4-35B-A3B upgrade (planned 12-12, not confirmed done): the model pick already prefers Qwen4; after the
+   upgrade, re-run `.\ea.cmd opencode` so OpenCode picks up the new model id.
 
 ## Next steps for an AI picking this up
 Run `./ea doctor` (setup: `bash scripts/setup.sh`). Then run `./ea bench --only <case>` for anything you

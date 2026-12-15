@@ -322,3 +322,14 @@ toolkit absorbing the slips any AI makes, not a different answer.
   included). The 7 model cases stopped on Gemini's free daily quota (spent by the live issue checks #27 / #28); the
   error message is the friendly one and later cases failed fast (0 s). Those 7 were answered by Sonnet from the sheet
   (43 / 43 above); re-run Gemini on them after midnight Pacific: bench workflow, only = the case name.
+
+## 2026-12-15 - Gemini on the 7 model cases (owner asked to run the optimization)
+- Full GitHub bench (run 49467286792, rules first, then Gemini): **42 / 43 PASS**, up from 36 / 43 on 12-01 (the 7 model
+  cases had stopped on the spent quota). All 36 rules cases PASS; Gemini 6 / 7.
+- The miss: 019 knob 29.93 vs 30 mm. Gemini cut 16 grip flutes at the X and Y extremes (same miss as 11-27 and 11-29).
+  Sheet now says: add grip flutes, knurls or notches only when asked, and never let a cut shrink a stated outside size.
+- Re-run of the 7 model cases on that sheet (run 49478896016): **6 / 7**. 019 knob PASS (30x30x15). New miss: 030 tool
+  panel 57 % too stiff - gemini-3.5-flash modelled the full beam with `--slide xmin x` on the end face, which the sheet
+  already forbids (it clamps the end). Gemini-3.8-flash passed 030 in the full run above, so this is model variation;
+  no sheet change.
+- Local AI: the model pick now puts Qwen4 ahead of Qwen 3.6 (the PC's planned Qwen4-35B-A3B upgrade). Test added; CI green.
