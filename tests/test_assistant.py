@@ -450,6 +450,13 @@ def test_local_qwen3_models_are_preferred():
     assert assistant.pick_local_model([]) is None
 
 
+def test_qwen4_is_preferred_over_qwen3_6():
+    # the PC's planned upgrade (Qwen4-35B-A3B): picked first when both are listed, any id style
+    assert assistant.pick_local_model(["qwen3.6:35b-a3b", "qwen4:35b-a3b"]) == "qwen4:35b-a3b"
+    assert assistant.pick_local_model(["Qwen3.6-35B-A3B-UD-Q4_K_XL", "Qwen4-35B-A3B-UD-Q4_K_XL"]) == "Qwen4-35B-A3B-UD-Q4_K_XL"
+    assert assistant.pick_local_model(["qwen/qwen3.6-27b", "qwen/qwen4-35b-a3b"]) == "qwen/qwen4-35b-a3b"
+
+
 def test_thinking_is_stripped():
     assert assistant.strip_thinking("<think>hmm\nlong</think>\nPlan: x") == "Plan: x"
     assert assistant.strip_thinking("reasoning without opening tag</think>ea make beam") == "ea make beam"

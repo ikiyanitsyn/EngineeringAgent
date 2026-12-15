@@ -132,6 +132,8 @@ save(part)                                                    # must be the last
   Sketch shapes: Rectangle(w,h) Circle(r) Polygon((x,y),...) SlotOverall(w,h) RegularPolygon(r,n)
   Then use it:  ea make geometry.py --print petg   (and/or)   ea analyze last -m ... --fix ...
   Keep the part in the +X/+Y/+Z region starting at the origin so faces are easy to select.
+  Keep every size the request gives: add grip flutes, knurls or notches only when asked, and never let a cut
+  shrink a stated outside size (a 30 mm knob must still measure 30 mm across in X and in Y).
   Template coordinates: plate, enclosure, lid, l_bracket start at the origin (x, y, z >= 0); a BEAM runs
   along +X from x=0 with its section CENTRED on the X axis (y = -width/2..width/2, z = -height/2..height/2);
   standoff / flange are centred on the Z axis. Write point: selectors in these coordinates.

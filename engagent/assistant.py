@@ -43,7 +43,7 @@ class LLMError(RuntimeError):
 
 OLLAMA = "http://localhost:11434"
 # open models that follow the request format well, best first (any installed model is used otherwise)
-OLLAMA_PREFERRED = ("qwen3.6:35b", "qwen3.6:27b", "qwen3.6", "qwen3-coder:30b", "qwen2.5-coder:32b", "qwen2.5-coder:14b", "qwen2.5:14b", "qwen2.5-coder:7b", "qwen2.5:7b",
+OLLAMA_PREFERRED = ("qwen4:35b", "qwen4", "qwen3.6:35b", "qwen3.6:27b", "qwen3.6", "qwen3-coder:30b", "qwen2.5-coder:32b", "qwen2.5-coder:14b", "qwen2.5:14b", "qwen2.5-coder:7b", "qwen2.5:7b",
                     "llama3.1:8b", "qwen2.5-coder:3b", "llama3.2:3b")
 LOCAL_DEFAULT_MODEL = "qwen2.5-coder:7b"
 
@@ -74,7 +74,7 @@ def ollama_models(timeout: float = 2.0) -> list[str]:
 
 def pick_local_model(names: list[str]) -> str | None:
     """The best installed model: newest Qwen family first (any size / quantisation tag), then the list."""
-    for family in ("qwen3.6", "qwen3.5", "qwen3-coder", "qwen3"):
+    for family in ("qwen4", "qwen3.6", "qwen3.5", "qwen3-coder", "qwen3"):
         hits = [n for n in names if n.lower().split("/")[-1].startswith(family)]
         if hits:
             exact = [w for w in OLLAMA_PREFERRED if w in hits or f"{w}:latest" in hits]

@@ -5,7 +5,7 @@ cloud account.
   PC plus LM Studio on the laptop), it is reused as it is: only the EngineeringAgent instructions are added,
   and if the default model's server is off, the next one that answers is chosen.
 * Otherwise it finds Ollama (11434), LM Studio (1234) or llama.cpp's llama-server (8080) on this machine or
-  `--host`, picks the best model (Qwen 3.6 first) and defines the provider.
+  `--host`, picks the best model (Qwen4, then Qwen 3.6) and defines the provider.
 
 It detects OpenCode 1 or 2 (their formats differ) and writes `opencode.json` in this repository folder only
 (git-ignored); the global OpenCode settings are never changed. API keys stay in their files.

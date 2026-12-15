@@ -852,7 +852,7 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--key-file", dest="key_file", help="file holding the server's API key (llama-server --api-key)")
     q.add_argument("--no-reuse", dest="no_reuse", action="store_true",
                    help="ignore your global OpenCode providers and define one here")
-    q.add_argument("--model", help="model name on the server (default: best installed, Qwen 3.6 first)")
+    q.add_argument("--model", help="model name on the server (default: best installed: Qwen4, then Qwen 3.6)")
     q.add_argument("--format", type=int, choices=[1, 2], help="OpenCode major version (default: detected)")
     q.add_argument("--mcp", action="store_true", help="also switch on the 28 engineering MCP tools (more tokens)")
     q.add_argument("--dry-run", dest="dry_run", action="store_true", help="print the config, write nothing")
