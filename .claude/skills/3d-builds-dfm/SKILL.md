@@ -151,7 +151,7 @@ working**. Work out both, for each fit, before drawing. `--help fits` covers the
 | Mechanism | Work out | Aim for |
 |---|---|---|
 | Gears on loose bearings | How far the centers can part = play of both bearings added. Extra backlash = 2 x that x tan(pressure angle). Slop angle = total backlash / pitch radius | Centers part by under a quarter of the module |
-| Click, detent, latch | Overlap left = drawn overlap - play of every part in the loop - 0.1 to 0.2 for the printer | At least 0.3 mm left, with the arm lightly sprung against it at rest |
+| Click, detent, latch | Overlap left = drawn overlap - play of every part in the loop - 0.1 to 0.2 for the printer | At least 0.3 mm left, with the arm lightly sprung against it at rest. Printed in place it cannot touch while printing, so count that gap as play too, or add the arm afterwards |
 | Key or slider in a slot | Tilt = total side play / guided length. Swing at the far end = tilt x reach | Reach no more than 2 times the guided length; swing under the gap to its neighbour |
 | Several parts moving together (iris, linkage) | The same for one part, then remember that each pushes the next | Swing of one part under the seam between them |
 | Must stay where it is put | What holds it: friction, detent, spring? Play holds nothing | Name the feature that holds it |

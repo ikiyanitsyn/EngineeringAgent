@@ -52,7 +52,8 @@ a local text-to-3D model) has to run while Qwen is off.
 
 - 12-25: skill `3d-builds-dfm` (manufacture, datums, fits, measuring, for the 3D Builds artifact); findings in
   `docs/3d-builds-dfm.md`. Checked against four owner designs and the owner's print failures (no good print side, gears / click / iris
-  keys too loose); not yet tried in fresh chats.
+  keys too loose); loads by itself in new headless sessions (6 of 6 behaved as intended);
+  not yet tried in claude.ai with a real 3D Builds design.
 
 ## Open items
 0. `3d-builds-dfm`: owner to try it in a new claude.ai chat and say whether it loaded and helped; then tune.

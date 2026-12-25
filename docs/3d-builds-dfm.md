@@ -76,3 +76,12 @@ when its description matches, which is likely but not guaranteed. Shop limits in
 - Desktop FDM accuracy about 0.1 to 0.3 mm, IT11 to IT14: [euspen 2026](https://www.euspen.eu/knowledge-base/ICE26126.pdf)
 - Fastener formulas, clearance holes and process limits: `engagent/gdt/general.py` (ASME Y14.5-2018 Appendix B,
   ISO 273). The standard itself was not read for this work.
+
+## Fresh-session check (2026-12-25)
+
+New headless Claude sessions on a smaller model, with no memory of this work, plan only, no 3D Builds tool present.
+In this repo: a geared click toy and a camera bracket loaded the skill unprompted and applied it (play limits, print
+side, sizes to measure, test piece, status). A solid star ornament correctly did not. One gap was found and fixed:
+a click printed in place cannot rest against its teeth, so that gap counts as play.
+Outside this repo, with only the plugin installed, the toy and a vague "3d printed box with a sliding lid" loaded it,
+and the star did not. That is 6 of 6 as intended, one run each. Not covered: claude.ai itself, or a finished model.
