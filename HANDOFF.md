@@ -1,6 +1,6 @@
 # Handoff - EngineeringAgent (keep current; read this first in a new chat or with another AI)
 
-Updated: 2026-12-15. Branch with all work: `claude/wonderful-cerf-u9mbnt` (public repository).
+Updated: 2026-12-25. Branch with all work: `claude/wonderful-cerf-u9mbnt` (public repository).
 
 ## What this is
 Plain English -> CAD (build123d), 3D-print check, FEA (Gmsh + CalculiX), hand checks and a PDF report. Any
@@ -50,7 +50,12 @@ a local text-to-3D model) has to run while Qwen is off.
   materials, stamp-forming window), benchmarks 040-042; guide `docs/composite-tooling.md`. Quality of life:
   `ea "..."`, `ea jobs`, `ea last`.
 
+- 12-25: skill `3d-builds-dfm` (manufacture, datums, fits, measuring, for the 3D Builds artifact); findings in
+  `docs/3d-builds-dfm.md`. Checked against four owner designs and the owner's print failures (no good print side, gears / click / iris
+  keys too loose); not yet tried in fresh chats.
+
 ## Open items
+0. `3d-builds-dfm`: owner to try it in a new claude.ai chat and say whether it loaded and helped; then tune.
 1. Owner tests: OpenCode + Qwen on the PC and laptop (`.\ea.cmd opencode`), a file dragged into an issue,
    and a free claude.ai chat with the prompt sheet.
 2. Mesh route: verify Thingiverse against the live API with the owner's token (field names unverified: the

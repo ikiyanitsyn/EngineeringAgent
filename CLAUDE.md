@@ -99,7 +99,7 @@ The user wants results with as little back-and-forth as possible.
 Load the matching skill before starting that kind of work:
 `engineering-units`, `cad-modeling`, `cad-3d-printing`, `hand-calcs`, `fea-mechanical`,
 `fea-thermal`, `fea-assembly`, `composites-manufacturing`, `gdt-tolerancing`,
-`results-review`, `engineering-report`.
+`results-review`, `engineering-report`, `3d-builds-dfm` (always with the 3D Builds artifact).
 
 References: `docs/job-reference.md` (every job field), `docs/gdt.md`,
 `docs/validation.md` (benchmarks and accuracy), `docs/mcp.md` (use from other AI tools).
