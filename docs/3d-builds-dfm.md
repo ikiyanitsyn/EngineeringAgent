@@ -65,7 +65,7 @@ versions, which may differ from the ones printed.
 
 ## Limits
 
-The skill has been checked by hand against copies of four designs. It has not been tried in fresh chats. A skill loads
+The skill has been checked by hand against copies of four designs. It has been tried in fresh sessions (below), not in claude.ai. A skill loads
 when its description matches, which is likely but not guaranteed. Shop limits in it are typical values.
 
 ## Sources
