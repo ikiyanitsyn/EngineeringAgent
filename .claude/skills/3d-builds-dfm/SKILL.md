@@ -30,6 +30,16 @@ So put the effort at the **interfaces**: where the design touches something real
 Do the thinking silently. The user sees a design, a short list of what to measure, and the status line in
 step 8 - not a lecture and not this table.
 
+**Default to fast one-off prototyping**, unless the user says it is final, for a shop, or carries a risky load:
+
+- Do not hold the design back for missing sizes. Put each guess in as one named param, build it, and say which
+  guess matters most. Ask at most one question.
+- First print is the smallest piece that answers the riskiest question (one hinge, one click, one hole pattern),
+  ideally under 30 minutes, with 3 marked gaps when a gap is the question.
+- When they report back ("loose", "2 mm too narrow"), change only the params that caused it, recheck both ends of
+  step 5b, say what changed in one line, and give the next print. Keep what already worked fixed.
+- Go to the full part as soon as the test piece fits.
+
 ## 1. List the interfaces before drawing
 
 For each one, know: what it must do, its size, **where that size came from**, how far off it could be, and
