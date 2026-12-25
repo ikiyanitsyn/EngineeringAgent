@@ -59,6 +59,21 @@ def next_job_folder(name: str, base: Path | None = None) -> Path:
     return folder
 
 
+def own_job_folder(source: str | Path, filename: str) -> Path | None:
+    """The jobs/NN-name folder that `source` already sits in, so that no second folder is made for it.
+
+    None when it is elsewhere, has another file name, or the folder already holds solved results
+    (a new run then gets its own folder and the old results stay valid).
+    """
+    src = Path(source)
+    if src.name != filename or not src.is_file():
+        return None
+    folder = src.resolve().parent
+    if folder.parent != jobs_dir().resolve() or not re.match(r"\d+-", folder.name) or (folder / "results.json").exists():
+        return None
+    return folder
+
+
 # --------------------------------------------------------------------------- parsing
 def _nums(text: str) -> list[Any]:
     """'10,20,0' -> [10.0, 20.0, 0.0]; '0,0,-30 lbf' -> ['0 lbf', '0 lbf', '-30 lbf']."""
@@ -182,7 +197,8 @@ def make(shape: str, params: dict | None = None, *, name: str | None = None, fol
         raise KeyError(f"unknown part {shape!r}" + (f"; did you mean {', '.join(hint)}?" if hint else "")
                        + f". Templates: {', '.join(templates.TEMPLATES)}. Or give a build123d script (.py) "
                        f"or a STEP file.")
-    folder = Path(folder) if folder else next_job_folder(name or (src.stem if is_file else shape))
+    folder = Path(folder) if folder else (None if name else own_job_folder(src, "geometry.py")) \
+        or next_job_folder(name or (src.stem if is_file else shape))
     folder.mkdir(parents=True, exist_ok=True)
     step = folder / "part.step"
     if is_file and src.suffix.lower() == ".py":
@@ -655,6 +671,8 @@ def analyze(source: str, *, name: str | None = None, folder: str | Path | None =
     from .fea.run import run_job
     system = U.normalize_system(kw.get("system"))
     keep: dict = {}
+    if not folder and not name:                     # jobs/NN/part.step means the job it belongs to
+        source = str(own_job_folder(source, "part.step") or source)
     if Path(source).is_dir():                       # analyse a part made earlier with `make`
         folder = Path(source)
         old = read_json(folder / "job.json") if (folder / "job.json").exists() else {}

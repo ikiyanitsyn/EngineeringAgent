@@ -21,6 +21,9 @@ The user wants results with as little back-and-forth as possible.
   lists everything missing, then proceed. Otherwise run immediately:
   `./ea analyze <part.step|template|job folder> -m MATERIAL --fix FACES --force FACES FX,FY,FZ --check "<hand calc>"`
   (`./ea analyze --help`; face shorthand: xmin..zmax, plane:z=0, hole:D@x,y,z, near:x,y,z).
+  "Will it hold / how much does it bend / how hot does it get" with those given IS an FEA request: run it, however
+  simple it looks, installing the toolchain first if needed. Do not answer it from memory. If the user only wants a
+  quick estimate, use `./ea calc` and say that no FEA was run.
   Always add `--check` when a textbook case fits. Use a full `job.json` only for what the
   one-liner cannot express (assemblies, schedules, probes, GD&T).
 - **Plain English from the user is the normal input.** `./ea ask "..."` exists for other AIs;

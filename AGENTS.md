@@ -39,6 +39,8 @@ Add `--json` for machine-readable output.
    sensible defaults instead of asking and say what you chose.
 2. Check the unit system first (`./ea units`). Bare numbers follow it; strings may carry
    units ("0.25 in"). Never convert to solver units by hand.
+   "Will it hold / how much does it bend" with material, supports and loads given is an FEA request: run
+   `analyze`, however simple. Do not answer from memory; if no FEA was run, say so.
 3. Hand-calculate before running FEA and link it in the job's `hand_calcs`.
 4. One folder per job under `jobs/`. Do not edit `examples/` or another job's files.
 5. Change `job.json`, not `job.inp`. Do not call `ccx` directly.

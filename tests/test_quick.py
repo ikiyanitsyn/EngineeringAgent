@@ -32,6 +32,22 @@ def test_job_numbering(tmp_path):
     assert a.name == "01-my-part" and b.name == "02-my-part"
 
 
+def test_file_in_a_job_folder_uses_that_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(quick, "jobs_dir", lambda: tmp_path / "jobs")
+    job = tmp_path / "jobs" / "07-hook"
+    job.mkdir(parents=True)
+    script = job / "geometry.py"
+    script.write_text("from build123d import Box\nfrom engagent.cad import save\nsave(Box(10, 10, 10))\n")
+    assert quick.make(str(script), report=False)["folder"] == str(job)
+    assert [p.name for p in (tmp_path / "jobs").iterdir()] == ["07-hook"]
+    assert quick.own_job_folder(job / "part.step", "part.step") == job
+    outside = tmp_path / "geometry.py"
+    outside.write_text(script.read_text())
+    assert quick.own_job_folder(outside, "geometry.py") is None
+    (job / "results.json").write_text("{}")          # solved: a rebuild must not make its results stale
+    assert quick.own_job_folder(script, "geometry.py") is None
+
+
 def test_build_analysis_job_static_and_thermal():
     j = quick.build_analysis_job("beam", material="steel_generic", fix=["xmin"], forces=[["xmax", "0,0,-100"]],
                                  checks=["beam.cantilever_end_load P=100 L=100 E=210GPa b=10 h=10"], system="metric")
