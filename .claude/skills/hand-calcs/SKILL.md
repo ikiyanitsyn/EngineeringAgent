@@ -1,6 +1,6 @@
 ---
 name: hand-calcs
-description: Closed-form engineering hand calculations with formulas and textbook references - beams, columns, plates, torsion, pressure vessels, stress concentration, thermal expansion and heat transfer, fatigue, bolted joints, composite laminates. Use before any FEA run to predict the answer, for quick sizing questions ("how thick", "what deflection", "what torque"), and to check a result.
+description: Closed-form engineering hand calculations with formulas and textbook references - beams, columns, plates, torsion, pressure vessels, stress concentration, thermal expansion and heat transfer, fatigue, bolted joints, composite laminates. A "will it hold" question with size, material, support and load given needs fea-mechanical too, not only this. Use before any FEA run to predict the answer, for quick sizing questions ("how thick", "what deflection", "what torque"), and to check a result.
 ---
 
 # Hand calculations

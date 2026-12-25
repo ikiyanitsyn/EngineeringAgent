@@ -1,6 +1,6 @@
 ---
 name: fea-mechanical
-description: Run mechanical finite element analysis with Gmsh and CalculiX on a STEP model - linear static stress and deflection, nonlinear static (large deflection, plasticity), modal natural frequencies, linear buckling, and fatigue screening. Use for stress, deflection, reaction force, safety factor, stiffness, natural frequency, buckling load, yield or fatigue life questions, or "will this part hold the load".
+description: Run mechanical finite element analysis with Gmsh and CalculiX on a STEP model - linear static stress and deflection, nonlinear static (large deflection, plasticity), modal natural frequencies, linear buckling, and fatigue screening. Use for stress, deflection, reaction force, safety factor, stiffness, natural frequency, buckling load, yield or fatigue life questions, or "will this part hold the load", "can it take 150 lb", "how much will it bend" - even for a simple bar or bracket when size, material, support and load are given. Run the solver (install the toolchain first with scripts/setup.sh if missing) instead of answering from memory.
 ---
 
 # Mechanical FEA
