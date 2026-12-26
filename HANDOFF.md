@@ -54,6 +54,10 @@ a local text-to-3D model) has to run while Qwen is off.
   `docs/3d-builds-dfm.md`. Checked against four owner designs and the owner's print failures (no good print side, gears / click / iris
   keys too loose); loads by itself in new headless sessions (6 of 6 behaved as intended);
   not yet tried in claude.ai with a real 3D Builds design.
+- 12-25: one-sentence tests, new session on a clean clone with nothing installed. Hook request -> STL, report, about 3.5 min.
+  "Will a 6061 bar hold 500 N" -> installed, solved, hand-checked, report, 52 s (before the wording fix it was answered
+  from memory). A steel bracket question in inches chose FEA and started solving, but a restart cut it off: no result.
+  Test clones must sit outside the temp folder, or CLAUDE.md is not loaded.
 
 ## Open items
 0. `3d-builds-dfm`: owner to try it in a new claude.ai chat and say whether it loaded and helped; then tune.
